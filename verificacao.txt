@@ -3,22 +3,22 @@
 -- 1. Sessão e métricas reais
 PASS  API sem sessão responde 401  [401]
 PASS  login do perfil adm
-PASS  métricas CPU/memória/disco/uptime  [cpu=13.6% mem=78.8%]
-PASS  coleta atualizada (não desatualizada)  [idade=3.6s]
+PASS  métricas CPU/memória/disco/uptime  [cpu=4.0% mem=80.3%]
+PASS  coleta atualizada (não desatualizada)  [idade=0.6s]
 PASS  5 serviços com estado e teste de protocolo
 
 -- 2. HTTP
-PASS  teste HTTP: código, duração, instante e ponto de medição  [200 6.0 ms 2026-11-11T12:31:16+00:00 Debian (backend) → http://site.empresa.test/]
+PASS  teste HTTP: código, duração, instante e ponto de medição  [200 10.1 ms 2026-11-11T14:55:46+00:00 Debian (backend) → http://site.empresa.test/]
 
 -- 3. FTP, download e publicação HTTP
 PASS  envio pelo painel (FTP real)  [226 Transfer complete.]
 PASS  arquivo aparece na listagem
 PASS  download idêntico ao enviado (SHA-256)
-PASS  publicação HTTP localizada e idêntica  [http://site.empresa.test/arquivos/verificacao_c0124e.txt]
+PASS  publicação HTTP localizada e idêntica  [http://site.empresa.test/arquivos/verificacao_a89cee.txt]
 PASS  tipo não permitido é recusado
 
 -- 4. E-mail: envio, leitura, resposta e Enviados
-PASS  SMTP aceitou, entregue ao destinatário e cópia em Enviados  [250 2.0.0 Ok: queued as C4C9D20739]
+PASS  SMTP aceitou, entregue ao destinatário e cópia em Enviados  [250 2.0.0 Ok: queued as 80E3E2073C]
 PASS  IMAP lista a mensagem na caixa do suporte
 PASS  IMAP abre a mensagem
 PASS  resposta enviada

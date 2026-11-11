@@ -11,6 +11,18 @@ pelo navegador do Ubuntu (192.168.100.20) na rede interna `lab`.
 - **Persistência**: SQLite (`/var/lib/console/db.sqlite3`): usuários, sessões, contas autorizadas e
   o hostname original. Mensagens ficam no IMAP e arquivos no vsftpd, como na N1.
 
+
+Navegador (Ubuntu)
+        |
+Interface do console (templates + Chart.js local)
+        |
+Backend Django (Debian): sessão, autorização, regras | SQLite (usuários e configurações)
+        |
+Camada de integração: ftplib | smtplib | imaplib | SSH (conta técnica, comando forçado) | psutil
+        |
+Serviços existentes: Apache | vsftpd | Postfix | Dovecot | OpenSSH
+
+
 ## Perfis e permissões
 | Perfil | Consulta | Enviar arquivo | Enviar e-mail | Alterar hostname |
 |---|---|---|---|---|
@@ -48,14 +60,6 @@ frontend. Laboratório isolado: não exponha o console nem os protocolos sem TLS
 ## Versões
 Ver `requirements.txt` (Django 5.2 LTS, gunicorn, whitenoise, paramiko, psutil) e Chart.js 4.4.7.
 
-## Arquitetura
-Navegador (Ubuntu)
-|
-Interface do console (templates + Chart.js local)
-|
-Backend Django (Debian) --- Sessão, autorização, regras --- SQLite (usuários e configurações)
-|
-Camada de integração: ftplib | smtplib | imaplib | SSH (conta técnica, comando forçado) | psutil
-|
-Serviços existentes: Apache | vsftpd | Postfix | Dovecot | OpenSSH
 
+## HTTPS
+O HTTPS é recomendado, mas não foi ativado nesta entrega: o console roda em HTTP na rede interna isolada `lab`, sem exposição à Internet. A Etapa 6 do guia descreve como habilitá-lo (`CONSOLE_HTTPS=1`, porta 8443).
