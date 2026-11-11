@@ -47,3 +47,15 @@ frontend. Laboratório isolado: não exponha o console nem os protocolos sem TLS
 
 ## Versões
 Ver `requirements.txt` (Django 5.2 LTS, gunicorn, whitenoise, paramiko, psutil) e Chart.js 4.4.7.
+
+## Arquitetura
+Navegador (Ubuntu)
+|
+Interface do console (templates + Chart.js local)
+|
+Backend Django (Debian) --- Sessão, autorização, regras --- SQLite (usuários e configurações)
+|
+Camada de integração: ftplib | smtplib | imaplib | SSH (conta técnica, comando forçado) | psutil
+|
+Serviços existentes: Apache | vsftpd | Postfix | Dovecot | OpenSSH
+
