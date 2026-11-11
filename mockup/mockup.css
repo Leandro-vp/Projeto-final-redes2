@@ -1,1 +1,6 @@
 .legenda{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 22px;background:#fff;border-bottom:1px solid var(--borda)}.login .legenda{padding:8px 0;border:0}.estado{border:2px dashed var(--borda);border-radius:12px;padding:10px 14px;margin:10px 0;background:#fff}.sep{margin-top:26px}.menu a[href^=index]{margin-top:auto;opacity:.8}
+
+/* Correções do mockup */
+.card { min-width: 0; overflow: hidden; }
+svg.grafico { display: block; width: 100%; max-width: 100%; height: auto; max-height: 220px; }
+.btn.disabled { background: #c9d1cc; border-color: #c9d1cc; color: #6b756f; cursor: not-allowed; pointer-events: none; opacity: .8; }
