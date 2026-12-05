@@ -1,0 +1,7 @@
+# F4.2 - /etc/network/interfaces.d/hostonly  (no DEBIAN)
+# Terceiro adaptador (host-only) só para o backend falar com o agente do host.
+# Confira o nome da interface nova com: ip -br link   (normalmente enp0s9)
+auto enp0s9
+iface enp0s9 inet static
+    address 192.168.56.10/24
+    # sem gateway: esta rede só liga o Debian ao computador físico

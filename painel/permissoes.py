@@ -1,5 +1,11 @@
-"""Perfis e autorização no BACKEND. Esconder um botão na tela não protege nada."""
+"""F1.2 - Perfis e autorização no BACKEND (SUBSTITUI painel/permissoes.py da Parte 1).
 
+Destino: /opt/console/app/painel/permissoes.py
+Mudanças em relação à Parte 1:
+  - toda recusa (401/403) vira evento de auditoria;
+  - o contexto dos templates ganha as permissões novas (serviços, DNS, DHCP, lab, MQ).
+Esconder um botão não protege nada: cada view continua chamando exige().
+"""
 from functools import wraps
 
 from django.conf import settings
@@ -33,19 +39,41 @@ def contexto(request):
     u = getattr(request, "user", None)
     if u is None or not u.is_authenticated:
         return {"servidor": settings.SERVIDOR}
+    p = u.has_perm
     return {
         "servidor": settings.SERVIDOR,
         "papel": papel(u),
         "pode": {
-            "arquivo": u.has_perm("painel.enviar_arquivo"),
-            "email": u.has_perm("painel.enviar_email"),
-            "hostname": u.has_perm("painel.alterar_hostname"),
+            "arquivo": p("painel.enviar_arquivo"),
+            "email": p("painel.enviar_email"),
+            "hostname": p("painel.alterar_hostname"),
+            "operar": p("painel.operar_servicos"),
+            "config": p("painel.alterar_config"),
+            "auditoria_global": p("painel.ver_auditoria_global"),
+            "dns": p("painel.alterar_dns"),
+            "dhcp": p("painel.alterar_dhcp"),
+            "lab": p("painel.usar_laboratorio"),
+            "lab_admin": p("painel.administrar_laboratorio"),
+            "mq": p("painel.operar_mq"),
+            "mq_admin": p("painel.administrar_mq"),
         },
     }
 
 
 def _api(request):
     return request.path.startswith("/api/")
+
+
+def _auditar_recusa(request, motivo, permissao):
+    from . import auditoria
+
+    auditoria.registrar(
+        "acesso.recusado",
+        request.path[:120],
+        "recusado",
+        request=request,
+        detalhe=f"{motivo}; permissão exigida: {permissao or 'perfil'}; método {request.method}",
+    )
 
 
 def exige(permissao=None):
@@ -66,6 +94,7 @@ def exige(permissao=None):
                     params["expirada"] = "1"  # havia cookie de sessão, mas não vale mais
                 return redirect(f"{reverse('login')}?{urlencode(params)}")
             if papel(u) is None or (permissao and not u.has_perm(permissao)):
+                _auditar_recusa(request, "sem perfil" if papel(u) is None else "sem permissão", permissao)
                 if _api(request):
                     return JsonResponse(
                         {"erro": "negado", "mensagem": "Seu perfil não permite esta operação."}, status=403

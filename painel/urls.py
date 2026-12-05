@@ -29,3 +29,7 @@ urlpatterns = [
     path("api/ssh/hostname/restaurar/", v.api_ssh_hostname_restaurar),
     path("api/logs/", v.api_logs),
 ]
+
+# Projeto final
+from .urls_final import rotas_prioritarias, rotas_finais  # noqa: E402
+urlpatterns = rotas_prioritarias + urlpatterns + rotas_finais

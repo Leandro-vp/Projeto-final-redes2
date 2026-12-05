@@ -1,0 +1,33 @@
+#!/bin/bash
+# F1.4 - /usr/local/sbin/console-servico  (root, chamado por sudo SOMENTE pelo console-gateway)
+# uso: console-servico start|stop|restart UNIDADE
+# A lista de unidades é a mesma de SERVICOS_OPERAVEIS no settings.py.
+set -eu
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[ "$#" -eq 2 ] || { echo "uso: console-servico ACAO UNIDADE" >&2; exit 2; }
+acao="$1"; unidade="$2"
+case "$acao" in start|stop|restart) ;; *) echo "acao nao permitida" >&2; exit 3;; esac
+case "$unidade" in
+  apache2|vsftpd|postfix|dovecot|ssh|named|kea-dhcp4-server|rabbitmq-server) ;;
+  *) echo "unidade nao permitida" >&2; exit 3;;
+esac
+
+if [ "$unidade" = ssh ] && [ "$acao" = stop ]; then
+  # Recuperação local ARMADA ANTES de parar o único canal: um timer transitório
+  # do systemd religa o SSH sozinho em 90 s, sem depender do painel nem de SSH.
+  systemctl stop console-ssh-recupera.timer 2>/dev/null || true
+  systemctl reset-failed console-ssh-recupera.service 2>/dev/null || true
+  systemd-run --unit=console-ssh-recupera --on-active=90 \
+      --description="Console N2: religar SSH apos parada pelo painel" \
+      /usr/bin/systemctl start ssh
+  echo "recuperacao=armada"
+  echo "recuperacao_em_s=90"
+  # Se o Debian usar ativação por socket, pare o socket também (senão ele religa na hora)
+  if systemctl is-active --quiet ssh.socket; then systemctl stop ssh.socket; fi
+fi
+
+systemctl "$acao" "$unidade"
+sleep 1
+echo "unidade=$unidade"
+echo "acao=$acao"
+echo "estado=$(systemctl is-active "$unidade" || true)"

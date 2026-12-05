@@ -1,0 +1,14 @@
+# F4.4 - HOST LINUX: ~/.config/systemd/user/agente-vbox.service
+# Serviço do USUÁRIO que administra as VMs (não root). Instalação na seção F4.4 do guia.
+[Unit]
+Description=Agente do laboratorio virtual (Console N2)
+After=network-online.target
+
+[Service]
+EnvironmentFile=%h/agente-vbox/agente.env
+ExecStart=/usr/bin/python3 %h/agente-vbox/agente_vbox.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

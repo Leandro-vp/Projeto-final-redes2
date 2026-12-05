@@ -1,2 +1,9 @@
-# Conta técnica do Console N2: pode executar SOMENTE o wrapper do hostname, como root
+# F1.4 - /etc/sudoers.d/console-ssh  (SUBSTITUI o da Parte 1; instalar com modo 440 e testar com visudo -cf)
+# Conta técnica do Console N2: pode executar SOMENTE estes wrappers, como root.
+# Cada wrapper valida os próprios argumentos; nunca liberar systemctl, rndc, postconf etc. diretamente.
+Defaults:consolesvc !requiretty
 consolesvc ALL=(root) NOPASSWD: /usr/local/sbin/console-hostname
+consolesvc ALL=(root) NOPASSWD: /usr/local/sbin/console-servico
+consolesvc ALL=(root) NOPASSWD: /usr/local/sbin/console-config
+consolesvc ALL=(root) NOPASSWD: /usr/local/sbin/console-dns
+consolesvc ALL=(root) NOPASSWD: /usr/local/sbin/console-dhcp

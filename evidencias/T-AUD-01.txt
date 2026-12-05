@@ -1,0 +1,22 @@
+12 objects imported automatically (use -v 2 for details).
+
+19:35:30 admin administrador servico.stop ssh sucesso 50a8c37a
+19:35:27 admin administrador servico.stop ssh solicitada 50a8c37a
+19:35:08 admin administrador login sessao sucesso 
+19:35:08 (admin/sistema)  usuario.alterar usuario:admin sucesso 
+19:31:46 leitor1  login sessao recusado 
+19:31:29 leitor1  login sessao recusado 
+19:31:17 leitor1  login sessao recusado 
+19:31:12 leitor1  login sessao falha 
+19:31:02 leitor1  login sessao falha 
+19:30:50 leitor1  login sessao falha 
+19:30:41 leitor1  login sessao falha 
+19:30:28 leitor1 leitor logout sessao sucesso 
+19:29:45 leitor1 leitor acesso.recusado /api/operar/acao/ recusado 
+19:29:44 leitor1 leitor login sessao sucesso 
+19:29:44 (admin/sistema)  usuario.alterar usuario:leitor1 sucesso 
+19:27:06 leitor1 leitor login sessao sucesso 
+19:27:06 (admin/sistema)  usuario.alterar usuario:leitor1 sucesso 
+19:26:44 leitor1  login sessao falha 
+19:26:36 admin administrador logout sessao sucesso 
+19:25:16 admin administrador servico.start apache2 sucesso 2cbdc772

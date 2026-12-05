@@ -1,0 +1,9 @@
+12 objects imported automatically (use -v 2 for details).
+
+19:31:46 leitor1 login recusado bloqueio temporário
+19:31:29 leitor1 login recusado bloqueio temporário
+19:31:17 leitor1 login recusado bloqueio temporário
+19:31:12 leitor1 login falha credenciais inválidas
+19:31:02 leitor1 login falha credenciais inválidas
+19:30:50 leitor1 login falha credenciais inválidas
+19:30:41 leitor1 login falha credenciais inválidas

@@ -1,0 +1,12 @@
+#!/usr/sbin/nft -f
+# F5.1 - /etc/nftables.d/rabbitmq.nft  (incluído pelo /etc/nftables.conf)
+# Bloqueia, vindas da rede, as portas internas do Erlang (epmd 4369 e distribuição 25672).
+# AMQP 5672 só para a rede lab; 15672 já escuta só em 127.0.0.1.
+table inet console_mq {
+  chain entrada {
+    type filter hook input priority 0; policy accept;
+    iif "lo" accept
+    tcp dport { 4369, 25672 } drop
+    tcp dport 5672 ip saddr != 192.168.100.0/24 drop
+  }
+}

@@ -1,32 +1,74 @@
 #!/bin/bash
-# /usr/local/sbin/console-gateway
+# F1.4 - /usr/local/sbin/console-gateway  (SUBSTITUI o da Parte 1)
 # Comando FORÇADO da conta consolesvc (ForceCommand no sshd). Só aceita as
-# operações abaixo; qualquer outra coisa é recusada. Roda SEM privilégios.
+# operações abaixo, com número fixo de argumentos; qualquer outra coisa é recusada.
+# Roda SEM privilégios; o que precisa de root chama UM wrapper por sudo -n.
+# O stdin (zona DNS, JSON do Kea) passa direto para o wrapper.
 export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
 original="${SSH_ORIGINAL_COMMAND:-}"
-case "$original" in *$'\n'*) echo "comando invalido" >&2; exit 2;; esac
-read -r operacao argumento sobra <<<"$original"
-case "$operacao" in
+case "$original" in *$'\n'*|*';'*|*'|'*|*'&'*|*'$'*|*'`'*|*'>'*|*'<'*)
+  echo "comando invalido" >&2; exit 2;;
+esac
+read -r -a p <<<"$original"
+op="${p[0]:-}"
+n=$(( ${#p[@]} - 1 ))
+
+exige() {  # exige N argumentos
+  if [ "$n" -ne "$1" ]; then echo "uso: $op (esperados $1 argumentos)" >&2; exit 2; fi
+}
+
+case "$op" in
   identificar)
-    echo "usuario=$(id -un)"
-    echo "servidor=$(hostname)"
-    echo "hostname_estatico=$(hostnamectl --static)"
-    echo "sistema=$(. /etc/os-release; echo "$PRETTY_NAME")"
-    echo "kernel=$(uname -r)"
-    ;;
+     exige 0
+     echo "usuario=$(id -un)"
+     echo "servidor=$(hostname)"
+     echo "hostname_estatico=$(hostnamectl --static)"
+     echo "sistema=$(. /etc/os-release; echo "$PRETTY_NAME")"
+     echo "kernel=$(uname -r)"
+     ;;
   hostname-ler)
-    echo "estatico=$(hostnamectl --static)"
-    echo "arquivo=$(cat /etc/hostname)"
-    ;;
+     exige 0
+     echo "estatico=$(hostnamectl --static)"
+     echo "arquivo=$(cat /etc/hostname)"
+     ;;
   hostname-definir)
-    if [ -z "${argumento:-}" ] || [ -n "${sobra:-}" ]; then
-      echo "uso: hostname-definir NOME" >&2
-      exit 2
-    fi
-    exec sudo -n /usr/local/sbin/console-hostname "$argumento"
-    ;;
+     exige 1
+     exec sudo -n /usr/local/sbin/console-hostname "${p[1]}"
+     ;;
+  servico)                # servico start|stop|restart UNIDADE
+     exige 2
+     exec sudo -n /usr/local/sbin/console-servico "${p[1]}" "${p[2]}"
+     ;;
+  config-ler)             # config-ler SERVICO
+     exige 1
+     exec sudo -n /usr/local/sbin/console-config ler "${p[1]}"
+     ;;
+  config-definir)         # config-definir SERVICO VALOR
+     exige 2
+     exec sudo -n /usr/local/sbin/console-config definir "${p[1]}" "${p[2]}"
+     ;;
+  config-restaurar)       # config-restaurar SERVICO
+     exige 1
+     exec sudo -n /usr/local/sbin/console-config restaurar "${p[1]}"
+     ;;
+  dns-aplicar)            # dns-aplicar ZONA  (arquivo de zona no stdin)
+     exige 1
+     exec sudo -n /usr/local/sbin/console-dns aplicar "${p[1]}"
+     ;;
+  dhcp-aplicar)           # JSON completo do kea-dhcp4.conf no stdin
+     exige 0
+     exec sudo -n /usr/local/sbin/console-dhcp aplicar
+     ;;
+  dhcp-concessoes)
+     exige 0
+     exec sudo -n /usr/local/sbin/console-dhcp concessoes
+     ;;
+  dhcp-estado)
+     exige 0
+     exec sudo -n /usr/local/sbin/console-dhcp estado
+     ;;
   *)
-    echo "operacao nao permitida" >&2
-    exit 126
-    ;;
+     echo "operacao nao permitida" >&2
+     exit 126
+     ;;
 esac

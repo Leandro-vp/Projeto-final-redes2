@@ -1,0 +1,103 @@
+{% extends "painel/base.html" %}
+{# F1.8 - painel/templates/painel/operar.html : iniciar/parar/reiniciar e configurações básicas #}
+{% block titulo %}Operar serviços{% endblock %}
+{% block conteudo %}
+<h2>Operar serviços · {{ servidor.nome }} · {{ servidor.ip }}</h2>
+<p id="status" class="status" role="status">Aguardando a primeira consulta…</p>
+<section class="card">
+  <h3>Ciclo de vida</h3>
+  {% if not pode.operar %}<p class="alerta aviso">Seu perfil ({{ papel }}) só consulta o estado.</p>{% endif %}
+  <div class="rolagem"><table>
+    <thead><tr><th>Serviço</th><th>Unidade</th><th>Estado</th><th>Ações</th><th>Última tarefa</th></tr></thead>
+    <tbody id="servicos"></tbody>
+  </table></div>
+  <p class="mudo">Parar o SSH arma antes um temporizador local que religa o serviço em {{ recuperacao_s }} s,
+    sem depender do painel. Enquanto isso o SSH aparece como inativo/desconhecido.</p>
+</section>
+<section class="card" style="margin-top:12px">
+  <h3>Configurações básicas</h3>
+  {% if not pode.config %}<p class="alerta aviso">Somente o administrador altera configurações.</p>{% endif %}
+  <div class="rolagem"><table>
+    <thead><tr><th>Serviço</th><th>Parâmetro</th><th>Valor atual</th><th>Novo valor</th><th></th></tr></thead>
+    <tbody>
+    {% for c in configs %}
+      <tr data-config="{{ c.servico }}">
+        <td><strong>{{ c.servico }}</strong></td><td>{{ c.rotulo }}<br><small>faixa {{ c.min }}–{{ c.max }} {{ c.unidade }}</small></td>
+        <td data-atual>—</td>
+        <td>{% if pode.config %}<label class="sr" for="v-{{ c.servico }}">Novo valor</label>
+          <input type="number" id="v-{{ c.servico }}" min="{{ c.min }}" max="{{ c.max }}" style="width:7em">{% endif %}</td>
+        <td>{% if pode.config %}<button class="btn pequeno" data-aplicar>Aplicar…</button>
+          <button class="btn sec pequeno" data-restaurar>Restaurar anterior</button>{% endif %}
+          <span data-status role="status"></span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const PODE_OPERAR = {{ pode.operar|yesno:"true,false" }};
+const ROTULO = {start: "Iniciar", stop: "Parar", restart: "Reiniciar"};
+const CONSEQ = {
+  start: "O serviço será iniciado.",
+  stop: "O serviço ficará PARADO e os clientes perderão acesso até ser iniciado de novo.",
+  restart: "O serviço será parado e iniciado em seguida; conexões abertas cairão por alguns segundos.",
+};
+async function acao(s, a) {
+  const texto = `Servidor: {{ servidor.nome }} ({{ servidor.ip }}) · Serviço: ${s.rotulo} (${s.unidade}) · ` +
+    `Ação: ${ROTULO[a].toUpperCase()}. Consequência: ${CONSEQ[a]}` +
+    (s.chave === "ssh" && a === "stop" ? " O SSH será religado sozinho em {{ recuperacao_s }} s." : "");
+  if (!await confirmar(ROTULO[a] + " " + s.rotulo + "?", texto, ROTULO[a])) return;
+  const alvo = document.querySelector(`[data-tarefa="${s.chave}"]`);
+  try { await executarTarefa("/api/operar/acao/", {servico: s.chave, acao: a}, alvo); }
+  catch (e) { notificar("erro", e.message); }
+  carregar();
+}
+async function carregar() {
+  const d = await api("/api/operar/estados/");
+  const corpo = document.getElementById("servicos");
+  const anteriores = {};
+  corpo.querySelectorAll("[data-tarefa]").forEach((n) => anteriores[n.dataset.tarefa] = n.cloneNode(true));
+  corpo.replaceChildren();
+  for (const s of d.servicos) {
+    const botoes = PODE_OPERAR ? ["start", "restart", "stop"].map((a) =>
+      h("button", {class: "btn pequeno " + (a === "stop" ? "perigo" : a === "start" ? "" : "sec"),
+        disabled: !!s.tarefa_ativa, onclick: () => acao(s, a)}, ROTULO[a])) : [h("small", {}, "somente consulta")];
+    const t = anteriores[s.chave] || h("span", {"data-tarefa": s.chave}, s.tarefa_ativa ? "tarefa em andamento" : "");
+    corpo.append(h("tr", {}, h("td", {}, h("strong", {}, s.rotulo)), h("td", {}, h("code", {}, s.unidade)),
+      h("td", {}, selo(s.estado), h("br"), h("small", {}, s.detalhe)), h("td", {}, ...botoes), h("td", {}, t)));
+  }
+  document.getElementById("status").textContent = "Estados lidos às " + new Date().toLocaleTimeString("pt-BR") +
+    " (systemctl show no servidor).";
+}
+async function lerConfigs() {
+  for (const tr of document.querySelectorAll("[data-config]")) {
+    const svc = tr.dataset.config, alvo = tr.querySelector("[data-atual]");
+    try { const d = await api(`/api/config/${svc}/`); alvo.textContent = d.valor; }
+    catch (e) { alvo.textContent = "indisponível"; }
+  }
+}
+document.querySelectorAll("[data-config]").forEach((tr) => {
+  const svc = tr.dataset.config, st = tr.querySelector("[data-status]");
+  const ap = tr.querySelector("[data-aplicar]"), rs = tr.querySelector("[data-restaurar]");
+  if (ap) ap.addEventListener("click", async () => {
+    const inp = tr.querySelector("input"), v = inp.value.trim();
+    if (!v || +v < +inp.min || +v > +inp.max) { notificar("aviso", `Use um valor entre ${inp.min} e ${inp.max}.`); return; }
+    const atual = tr.querySelector("[data-atual]").textContent;
+    if (!await confirmar("Alterar configuração de " + svc + "?",
+      `Servidor {{ servidor.nome }} · ${svc}: ${atual} → ${v}. Será feita cópia da versão atual, validação e recarga; ` +
+      "se a validação falhar, a versão anterior é mantida.", "Aplicar")) return;
+    try { await executarTarefa(`/api/config/${svc}/definir/`, {valor: v}, st); } catch (e) { notificar("erro", e.message); }
+    lerConfigs();
+  });
+  if (rs) rs.addEventListener("click", async () => {
+    if (!await confirmar("Restaurar " + svc + "?", "Volta o arquivo de configuração do último backup e recarrega o serviço.", "Restaurar")) return;
+    try { await executarTarefa(`/api/config/${svc}/restaurar/`, {}, st); } catch (e) { notificar("erro", e.message); }
+    lerConfigs();
+  });
+});
+sondar(carregar, 5000);
+lerConfigs();
+</script>
+{% endblock %}

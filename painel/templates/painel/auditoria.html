@@ -1,0 +1,58 @@
+{% extends "painel/base.html" %}
+{# F1.8 - painel/templates/painel/auditoria.html #}
+{% block titulo %}Auditoria{% endblock %}
+{% block conteudo %}
+<h2>Auditoria</h2>
+<p class="mudo" id="escopo"></p>
+<section class="card">
+  <form id="filtros" class="linha">
+    <div><label for="f-usuario">Usuário</label><input id="f-usuario" maxlength="150"></div>
+    <div><label for="f-acao">Ação</label><input id="f-acao" maxlength="60" placeholder="login, servico.restart, dns..."></div>
+    <div><label for="f-recurso">Recurso</label><input id="f-recurso" maxlength="120"></div>
+    <div><label for="f-resultado">Resultado</label>
+      <select id="f-resultado"><option value="">todos</option><option>sucesso</option><option>falha</option>
+        <option>recusado</option><option>solicitada</option><option>desconhecido</option></select></div>
+    <div><label for="f-desde">De</label><input type="date" id="f-desde"></div>
+    <div><label for="f-ate">Até</label><input type="date" id="f-ate"></div>
+    <button class="btn" type="submit">Filtrar</button>
+  </form>
+</section>
+<section class="card" style="margin-top:12px">
+  <div class="rolagem"><table>
+    <thead><tr><th>Instante</th><th>Usuário</th><th>Perfil</th><th>Ação</th><th>Recurso</th><th>Resultado</th><th>Correlação</th><th>Detalhe / diferença</th><th>IP</th></tr></thead>
+    <tbody id="eventos"></tbody>
+  </table></div>
+  <p><button class="btn sec" id="ant">◀ Anterior</button> <span id="pag" role="status"></span>
+     <button class="btn sec" id="prox">Próxima ▶</button></p>
+  <p class="mudo">Os eventos não podem ser editados nem apagados pelo painel (triggers no banco).
+    Um administrador do banco ou do sistema ainda pode alterá-los: veja a política de retenção na documentação.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+let pagina = 1, paginas = 1;
+async function carregar() {
+  const q = new URLSearchParams({pagina});
+  for (const c of ["usuario", "acao", "recurso", "resultado", "desde", "ate"]) {
+    const v = document.getElementById("f-" + c).value.trim();
+    if (v) q.set(c, v);
+  }
+  try {
+    const d = await api("/api/auditoria/?" + q);
+    paginas = d.paginas;
+    document.getElementById("escopo").textContent = d.escopo === "global"
+      ? "Escopo: todos os usuários." : "Escopo: somente as suas ações (perfil operador).";
+    preencherTabela(document.getElementById("eventos"), d.eventos.map((e) => [
+      fmtData(e.instante), e.usuario || "—", e.perfil || "—", h("code", {}, e.acao), e.recurso, selo(e.resultado),
+      h("small", {}, (e.correlacao || "").slice(0, 8)),
+      h("small", {}, e.detalhe, Object.keys(e.diferenca || {}).length ? " " + JSON.stringify(e.diferenca) : ""),
+      e.ip_origem || "—"]), 9, "Nenhum evento com esses filtros.");
+    document.getElementById("pag").textContent = `Página ${d.pagina} de ${d.paginas} · ${d.total} eventos`;
+  } catch (e) { notificar("erro", e.message); }
+}
+document.getElementById("filtros").addEventListener("submit", (ev) => { ev.preventDefault(); pagina = 1; carregar(); });
+document.getElementById("ant").addEventListener("click", () => { if (pagina > 1) { pagina--; carregar(); } });
+document.getElementById("prox").addEventListener("click", () => { if (pagina < paginas) { pagina++; carregar(); } });
+carregar();
+</script>
+{% endblock %}

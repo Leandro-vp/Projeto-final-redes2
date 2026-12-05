@@ -34,3 +34,4 @@ class AlteracaoHostname(models.Model):
 
     def __str__(self):
         return f"{self.original} → {self.alterado_para}"
+from .models_nucleo import *  # noqa: F401,F403

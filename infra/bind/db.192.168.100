@@ -1,0 +1,7 @@
+; F2.1 - /etc/bind/zonas/db.192.168.100  (zona reversa; depois o console gera este arquivo)
+$TTL 300
+@   IN SOA ns.empresa.test. admin.empresa.test. (
+            2026120501 3600 900 604800 300 )
+@   IN NS  ns.empresa.test.
+10  IN PTR debian.empresa.test.
+20  IN PTR ubuntu.empresa.test.

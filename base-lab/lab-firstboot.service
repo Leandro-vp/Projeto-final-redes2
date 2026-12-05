@@ -1,0 +1,14 @@
+# F4.3 - /etc/systemd/system/lab-firstboot.service  (dentro da imagem-base)
+[Unit]
+Description=Personalizacao da instancia do laboratorio (uma vez)
+After=vboxadd-service.service network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/lab-firstboot.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/lab-firstboot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

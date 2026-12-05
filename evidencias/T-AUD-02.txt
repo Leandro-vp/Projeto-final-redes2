@@ -1,0 +1,5 @@
+sqlite3.IntegrityError: auditoria imutavel
+sqlite3.IntegrityError: auditoria imutavel
+12 objects imported automatically (use -v 2 for details).
+
+eventos: 26

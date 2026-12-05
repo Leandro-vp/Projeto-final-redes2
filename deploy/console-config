@@ -1,0 +1,87 @@
+#!/bin/bash
+# F1.5 - /usr/local/sbin/console-config  (root, via sudo, SOMENTE pelo console-gateway)
+# uso: console-config ler SERVICO
+#      console-config definir SERVICO VALOR     (valor inteiro dentro da faixa)
+#      console-config restaurar SERVICO         (volta o último backup)
+# Serviços: vsftpd (max_clients) | postfix (message_size_limit em MiB)
+#           dovecot (mail_max_userip_connections) | ssh (MaxAuthTries)
+# Sempre: backup -> alteração -> validação -> recarga -> conferência.
+# Falhou a validação ou a recarga? restaura o arquivo anterior e sai com erro.
+set -eu
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+BK=/var/lib/console-backups/config
+install -d -m 700 "$BK"
+
+[ "$#" -ge 2 ] || { echo "uso: console-config ler|definir|restaurar SERVICO [VALOR]" >&2; exit 2; }
+acao="$1"; svc="$2"; valor="${3:-}"
+
+case "$svc" in
+  vsftpd)  arq=/etc/vsftpd.conf;                                   min=1; max=50 ;;
+  postfix) arq=/etc/postfix/main.cf;                               min=1; max=50 ;;
+  dovecot) arq=/etc/dovecot/conf.d/99-console.conf;                min=1; max=50 ;;
+  ssh)     arq=/etc/ssh/sshd_config.d/05-console-limites.conf;     min=2; max=10 ;;
+  *) echo "servico nao permitido" >&2; exit 3 ;;
+esac
+
+ler() {
+  case "$svc" in
+    vsftpd)  v=$(sed -n 's/^max_clients=\([0-9]*\)$/\1/p' "$arq" | tail -1); echo "valor=${v:-padrao(0=ilimitado)}";;
+    postfix) b=$(postconf -h message_size_limit); echo "valor=$(( b / 1048576 ))"; echo "bytes=$b";;
+    dovecot) v=$(doveconf -h mail_max_userip_connections 2>/dev/null || echo "?"); echo "valor=$v";;
+    ssh)     v=$(sshd -T -C user=administrador,host=localhost,addr=127.0.0.1 2>/dev/null | awk '/^maxauthtries/{print $2}'); echo "valor=${v:-?}";;
+  esac
+}
+
+backup() {
+  if [ -f "$arq" ]; then cp -p "$arq" "$BK/$svc.$(date +%Y%m%d%H%M%S)"; else : > "$BK/$svc.$(date +%Y%m%d%H%M%S).vazio"; fi
+}
+
+ultimo_backup() { ls -1t "$BK"/"$svc".* 2>/dev/null | head -1; }
+
+restaurar_arquivo() {
+  b=$(ultimo_backup)
+  [ -n "$b" ] || { echo "sem backup para $svc" >&2; return 1; }
+  case "$b" in *.vazio) rm -f "$arq" ;; *) cp -p "$b" "$arq" ;; esac
+}
+
+validar_e_recarregar() {
+  case "$svc" in
+    vsftpd)  systemctl restart vsftpd && sleep 1 && systemctl is-active --quiet vsftpd ;;
+    postfix) postfix check && postfix reload ;;
+    dovecot) doveconf -n >/dev/null && doveadm reload ;;
+    ssh)     sshd -t && systemctl reload ssh ;;
+  esac
+}
+
+case "$acao" in
+  ler)
+    ler ;;
+  definir)
+    [[ "$valor" =~ ^[0-9]{1,3}$ ]] || { echo "valor invalido" >&2; exit 3; }
+    if [ "$valor" -lt "$min" ] || [ "$valor" -gt "$max" ]; then echo "fora da faixa $min-$max" >&2; exit 3; fi
+    echo "anterior_$(ler | head -1)"
+    backup
+    case "$svc" in
+      vsftpd)
+        if grep -q '^max_clients=' "$arq"; then sed -i "s/^max_clients=.*/max_clients=$valor/" "$arq"
+        else echo "max_clients=$valor" >> "$arq"; fi ;;
+      postfix)
+        postconf -e "message_size_limit=$(( valor * 1048576 ))" ;;
+      dovecot)
+        printf '# Gerado pelo Console N2 (console-config)\nmail_max_userip_connections = %s\n' "$valor" > "$arq" ;;
+      ssh)
+        printf '# Gerado pelo Console N2 (console-config). Lido antes de 10-console.conf.\nMaxAuthTries %s\n' "$valor" > "$arq"
+        chmod 644 "$arq" ;;
+    esac
+    if ! validar_e_recarregar; then
+      echo "validacao falhou; restaurando versao anterior" >&2
+      restaurar_arquivo; validar_e_recarregar || true
+      exit 4
+    fi
+    ler ;;
+  restaurar)
+    restaurar_arquivo
+    validar_e_recarregar || { echo "falha ao recarregar apos restaurar" >&2; exit 4; }
+    ler ;;
+  *) echo "acao nao permitida" >&2; exit 3 ;;
+esac

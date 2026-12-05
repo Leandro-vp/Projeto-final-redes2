@@ -1,0 +1,9 @@
+/* F1.8 - painel/static/painel/nucleo.css : complementos visuais do projeto final */
+.btn.perigo { background: #b42318; border-color: #b42318; color: #fff; }
+.btn.perigo:hover { background: #912018; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+dialog { max-width: 560px; border-radius: 10px; border: 1px solid #ccc; padding: 18px; }
+dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.grade2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.kv th { text-align: left; padding-right: 12px; font-weight: 600; }
+pre.json { max-height: 260px; overflow: auto; background: #f6f7f9; padding: 8px; border-radius: 6px; }
