@@ -130,7 +130,11 @@ def _serial_novo(zona):
     if ultimo:
         m = re.search(r"\(\s*(\d{10})", ultimo.conteudo)
         atual = int(m.group(1)) if m else 0
-    return max(hoje + 1, atual + 1)
+    try:
+        ativo = int(serial_ativo(zona) or 0)
+    except Exception:
+        ativo = 0
+    return max(hoje + 1, atual + 1, ativo + 1)
 
 
 def gerar_zona(zona, serial, registros=None):

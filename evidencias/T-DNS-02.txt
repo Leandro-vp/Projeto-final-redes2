@@ -1,3 +1,3 @@
-;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 3817
-192.168.100.30
-ns.empresa.test. admin.empresa.test. 2026120502 3600 900 604800 300
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 62509
+;; ->>HEADER<<- opcode: QUERY, status: NXDOMAIN, id: 58085
+ns.empresa.test. admin.empresa.test. 2026120505 3600 900 604800 300
