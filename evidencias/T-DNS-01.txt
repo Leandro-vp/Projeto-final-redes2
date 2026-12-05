@@ -1,0 +1,2 @@
+192.168.100.30
+ns.empresa.test. admin.empresa.test. 2026120501 3600 900 604800 300
