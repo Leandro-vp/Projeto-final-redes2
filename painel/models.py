@@ -36,3 +36,4 @@ class AlteracaoHostname(models.Model):
         return f"{self.original} → {self.alterado_para}"
 from .models_nucleo import *  # noqa: F401,F403
 from .models_dns import *  # noqa: F401,F403
+from .models_dhcp import *  # noqa: F401,F403

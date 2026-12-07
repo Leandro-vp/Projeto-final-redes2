@@ -1,0 +1,34 @@
+17:51:19.617622 IP (tos 0x0, ttl 64, id 0, offset 0, flags [DF], proto UDP (17), length 316)
+    0.0.0.0.68 > 255.255.255.255.67: [udp sum ok] BOOTP/DHCP, Request from 08:00:27:01:54:39, length 288, xid 0x32a98e55, secs 1, Flags [none] (0x0000)
+	  Client-Ethernet-Address 08:00:27:01:54:39
+	  Vendor-rfc1048 Extensions
+	    Magic Cookie 0x63825363
+	    DHCP-Message (53), length 1: Request
+	    Client-ID (61), length 7: ether 08:00:27:01:54:39
+	    Parameter-Request (55), length 17: 
+	      Subnet-Mask (1), Time-Zone (2), Domain-Name-Server (6), Hostname (12)
+	      Domain-Name (15), MTU (26), BR (28), Classless-Static-Route (121)
+	      Default-Gateway (3), Static-Route (33), YD (40), YS (41)
+	      NTP (42), Unknown (119), Classless-Static-Route-Microsoft (249), Unknown (252)
+	      RP (17)
+	    MSZ (57), length 2: 576
+	    Requested-IP (50), length 4: 192.168.100.20
+	    Hostname (12), length 4: "lab2"
+17:51:19.625427 IP (tos 0x10, ttl 128, id 0, offset 0, flags [DF], proto UDP (17), length 355)
+    192.168.100.10.67 > 192.168.100.20.68: [udp sum ok] BOOTP/DHCP, Reply, length 327, xid 0x32a98e55, Flags [none] (0x0000)
+	  Your-IP 192.168.100.20
+	  Client-Ethernet-Address 08:00:27:01:54:39
+	  Vendor-rfc1048 Extensions
+	    Magic Cookie 0x63825363
+	    DHCP-Message (53), length 1: ACK
+	    Subnet-Mask (1), length 4: 255.255.255.0
+	    Domain-Name-Server (6), length 4: 192.168.100.10
+	    Hostname (12), length 6: "ubuntu"
+	    Domain-Name (15), length 12: "empresa.test"
+	    Lease-Time (51), length 4: 3600
+	    Server-ID (54), length 4: 192.168.100.10
+	    RN (58), length 4: 900
+	    RB (59), length 4: 1800
+	    Client-ID (61), length 7: ether 08:00:27:01:54:39
+	    Unknown (119), length 14: 1893,28016,29285,29537,1140,25971,29696
+
