@@ -1,0 +1,4 @@
+
+pequeno: 768 MiB, 67,4 s até ficar pronto, mais CPU, RAM e disco;
+médio: os números do C7;
+host: 8 GB de RAM e uma instância por vez.

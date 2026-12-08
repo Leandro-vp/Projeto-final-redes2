@@ -37,3 +37,4 @@ class AlteracaoHostname(models.Model):
 from .models_nucleo import *  # noqa: F401,F403
 from .models_dns import *  # noqa: F401,F403
 from .models_dhcp import *  # noqa: F401,F403
+from .models_lab import *  # noqa: F401,F403

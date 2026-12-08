@@ -1,0 +1,16 @@
+{
+    "instancias": [
+        {
+            "nome": "LAB-operador1-2",
+            "uuid": "2625d841-141e-4703-9085-d29eca98f7b9",
+            "estado": "running",
+            "vcpu": 1,
+            "ram_mb": 768,
+            "dono": "operador1",
+            "operacao": "47c1a8a19d279857a3cc3e97806ef80f",
+            "pronto": true,
+            "ip": "192.168.100.100",
+            "mac": "080027F1D78D"
+        }
+    ]
+}
