@@ -27,7 +27,7 @@ class Tarefa(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tipo = models.CharField(max_length=60)  # ex.: servico.reiniciar, dns.aplicar
     servidor = models.CharField(max_length=60, default="Debian")
-    recurso = models.CharField(max_length=120)  # ex.: apache2, empresa.test, LAB-joao-1
+    recurso = models.CharField(max_length=120)  # ex.: apache2, empresa.test, LAB-operador1-1
     parametros = models.JSONField(default=dict, blank=True)  # sem segredos
     estado = models.CharField(max_length=20, choices=ESTADOS, default="solicitada", db_index=True)
     chave_idempotencia = models.CharField(max_length=64, unique=True, null=True, blank=True)
