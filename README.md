@@ -37,6 +37,11 @@ sudo systemctl restart console console-executor
 ```
 Acesse `http://192.168.100.10:8000/` a partir da rede `lab` (o HTTPS na 8443 ficou previsto, mas não foi ativado nesta entrega).
 
+## Documento final e apresentação
+- [docs/entrega/documento-final.pdf](docs/entrega/documento-final.pdf): todas as etapas, arquitetura, rede e todos os testes com capturas
+- [docs/entrega/slides-apresentacao.pdf](docs/entrega/slides-apresentacao.pdf) e [docs/entrega/roteiro-demonstracao.md](docs/entrega/roteiro-demonstracao.md): apresentação de 10 minutos
+- [evidencias/capturas/](evidencias/capturas/): capturas numeradas (sem senhas)
+
 ## Testes
 `sudo -u console /opt/console/app/bin/manage test painel.tests_final` e o plano em [docs/testes.md](docs/testes.md).
 
@@ -46,4 +51,4 @@ Acesse `http://192.168.100.10:8000/` a partir da rede `lab` (o HTTPS na 8443 fic
 - Laboratório limitado pela RAM do host (host com 7,8 GiB de RAM: uma instância pequena de 768 MiB por vez), um host só.
 - Console servido por gunicorn em HTTP na porta 8000 (só rede `lab`), sem TLS.
 - Debian com 1 vCPU e 2 GiB: o cenário C1 (quorum, prefetch 1) do experimento de carga é lento e o `rabbitmqctl` demora sob carga.
-- T-VDI-02, T-VDI-03 e T-DEP-01 sem evidência registrada nesta entrega (ver docs/rastreabilidade.md).
+- T-VDI-03 (falha do agente) parcial e sessão RDP gráfica sem captura; T-DEP-01 feito em cópia isolada (ver docs/testes.md).

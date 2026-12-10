@@ -1,6 +1,8 @@
 # Plano e resultados de testes
 
-Ambiente: Debian 13 (console), Ubuntu (cliente), host Windows 11 Home (VirtualBox 7.2.16). Versão: tag `entrega-final-n2`. Capturas de tela: pasta `capturas-projeto` entregue junto do documento final.
+Ambiente: Debian 13 (console), Ubuntu (cliente), host Windows 11 Home (VirtualBox 7.2.16). Versão: tag `entrega-final-n2`. Capturas de tela: `evidencias/capturas/`. Documento final com todos os testes explicados: `docs/entrega/documento-final.pdf`.
+
+Numeração de T-VDI conforme a seção 11 do enunciado: 01 solicitar e acessar, 02 repetir e exceder cota/capacidade, 03 falha do agente e retomada, 04 outro usuário e exclusão.
 
 | ID | Objetivo | Passos | Resultado esperado | Resultado | Evidência |
 |---|---|---|---|---|---|
@@ -14,13 +16,13 @@ Ambiente: Debian 13 (console), Ubuntu (cliente), host Windows 11 Home (VirtualBo
 | T-DNS-02 | Erro e restauração | consultar `inexistente`; valor inválido; restaurar versão | NXDOMAIN; recusa; versão volta | OK: NXDOMAIN, valor inválido recusado, versão restaurada (serial 2026120505) | evidencias/T-DNS-02.txt |
 | T-DHCP-01 | Reserva | criar reserva; `nmcli con up` | IP reservado | OK: Ubuntu (08:00:27:01:54:39) recebe a reserva 192.168.100.20 | evidencias/T-DHCP-01.txt |
 | T-DHCP-02 | Entrega correta | tcpdump DORA | IP, máscara, DNS corretos | OK: DORA completo capturado | evidencias/T-DHCP-02-tcpdump.txt |
-| T-VDI-01 | Provisionar | solicitar pequeno | disponível em < 10 min | OK: perfil pequeno (768 MiB) pronto em 67,4 s | evidencias/medicoes-lab.txt |
-| T-VDI-02 | Acesso | RDP do Ubuntu | desktop XFCE | Sem evidência registrada nesta entrega | — |
-| T-VDI-03 | Cota/capacidade | 2º pedido | recusado sem VM | Sem evidência registrada nesta entrega | — |
-| T-VDI-04 | Ciclo de vida | desligar, iniciar, excluir; reconciliar | estados coerentes | OK: LAB-operador1-2 running, pronta, IP 192.168.100.100 | evidencias/T-VDI-04.txt |
+| T-VDI-01 | Solicitar e acessar | solicitar pequeno e médio | disponível em < 10 min, UUID/dono/recursos corretos | OK: pequeno (1 vCPU, 768 MiB) pronto em 67,4 s, IP .100; médio (2 vCPU, 1536 MiB) em 72,7 s, IP .101; prontidão exige porta RDP 3389 respondendo (sessão RDP gráfica sem captura) | evidencias/medicoes-lab.txt, evidencias/auditoria-laboratorio.txt |
+| T-VDI-02 | Repetir e exceder cota/capacidade | 2º pedido do operador1; médio do admin com pequeno ativo | recusado sem VM | OK: "Cota atingida" e "Capacidade insuficiente: em uso 1/2 vCPU e 768/1536 MiB", sem clone | evidencias/T-VDI-02.txt |
+| T-VDI-03 | Falha do agente e retomada | falha do agente na criação; reconciliar | estado reconciliado, sem órfãs | PARCIAL: falha real (502 do VBoxManage) em LAB-operador1-1, limpeza pelo dono, 2 reconciliações sem divergências; sem interrupção planejada | evidencias/auditoria-laboratorio.txt |
+| T-VDI-04 | Ciclo de vida e exclusão | desligar, iniciar, excluir; reconciliar | estados coerentes, base intacta | OK: ACPI conferido, pronta em 79,6 s ao religar, disco do clone removido, BASE-LINUX-v1 intacta | evidencias/T-VDI-04.txt, evidencias/auditoria-laboratorio.txt |
 | T-EXT-01 | Publicar e consumir | painel → consumidor Ubuntu | mensagem recebida + auditoria | OK: 6/6 recebidas; 10 retidas com o consumidor parado e entregues ao religar; 2 de 6 com nack em pedidos.dlq; kill -9 com 50 sem perda (4 reentregues) | evidencias/T-EXT-01.txt; capturas fase-5 01 a 06 |
 | T-EXT-02 | Falha controlada | revogar consumidor | ACCESS_REFUSED, diagnóstico, recriar, volta | OK: após revogar, `PLAIN login refused ... invalid credentials`; recriado volta a consumir; parar/iniciar o broker pelo painel e o consumidor reconecta sozinho | evidencias/T-EXT-02.txt; capturas fase-5 07 a 10 |
-| T-DEP-01 | Clone limpo | seguir docs/implantacao.md | saúde OK | Não executado (sem VM limpa para o clone) | — |
+| T-DEP-01 | Clone limpo | clone da tag em /tmp, banco novo, check, migrate, testes | saúde OK | OK (cópia isolada): check sem problemas, 6 migrações aplicadas, 17/17 testes; wrappers/systemd não reinstalados em VM nova | evidencias/T-DEP-01.txt |
 | AUTO | Testes automatizados | `manage test painel.tests_final` | 17 testes OK | OK: 17/17 testes passaram (Ran 17 tests, OK) em 10/12/2026 | evidencias/AUTO-tests_final.txt |
 
 ## Experimento de carga

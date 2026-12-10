@@ -1,0 +1,21 @@
+# Trilha de auditoria do laboratorio virtual (eventos lab.*), transcrita do painel em 2026-12-10
+versao: 5b28bdb | maquina: Debian lab (console) + host Windows (agente 192.168.56.1:8765)
+
+LAB-operador1-1 (pequeno)
+  lab.criar solicitada -> falha: agente respondeu 502 (VBoxManage nao gravou uma propriedade de convidado, SetGuestProperty)
+  lab.excluir pelo dono -> sucesso: instancia parcial removida, reserva de capacidade liberada
+LAB-operador1-2 (pequeno: 1 vCPU, 768 MiB)
+  lab.criar -> disponivel; uuid 2625d841...; IP 192.168.100.100 (Kea, faixa dinamica); pronta em 67,4 s
+  lab.desligar -> sucesso: desligamento ACPI conferido no hipervisor (poweroff)
+  lab.iniciar -> sucesso: pronta em 79,6 s
+  lab.excluir -> sucesso: "desktop descartavel: o disco do clone foi removido"
+LAB-operador1-3 (medio: 2 vCPU, 1536 MiB)
+  solicitada -> em criacao -> iniciando -> disponivel em 72,7 s; uuid 44f14849...; IP 192.168.100.101
+  lab.excluir -> sucesso
+Recusas (ver T-VDI-02.txt): cota atingida (operador1) e capacidade insuficiente (admin)
+Reconciliacao: 2 execucoes de lab.reconciliar pelo admin -> corrigidas: nenhuma; orfas no host: nenhuma; sumidas do host: nenhuma
+Preservadas: BASE-LINUX-v1 (desligada, snapshot v1), lab, lab2
+
+Leitura para T-VDI-03 (interromper agente e retomar): a falha real do agente em LAB-operador1-1 deixou a tarefa em falha,
+sem VM orfa, e a reconciliacao posterior nao encontrou divergencias. Nao houve interrupcao planejada do agente no meio
+de uma clonagem; o teste fica PARCIAL.

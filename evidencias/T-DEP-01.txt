@@ -1,0 +1,14 @@
+# T-DEP-01 - Implantacao da versao entregue a partir de copia limpa (copia isolada no Debian)
+versao: f1d6724 (tag entrega-final-n2) | data: 2026-12-10 16:20 -0300 | maquina: Debian lab | dir: /tmp/console-dep
+acao:
+  git clone /opt/console/app /tmp/console-dep && git checkout entrega-final-n2     # HEAD f1d6724
+  export CONSOLE_SECRET_KEY=dep CONSOLE_DB=/tmp/dep.sqlite3                         # banco novo e vazio
+  python manage.py check; migrate --noinput; showmigrations painel; test painel.tests_final
+resultado observado (captura 18-T-DEP-01...):
+  manage.py check -> System check identified no issues (0 silenced).
+  migrate -> migracoes de dados criaram perfis (administrador, operador, leitor), registros DNS de infraestrutura,
+             imagem "Debian 13 XFCE (v1)" e perfis pequeno (1 vCPU / 768 MiB) e medio (2 vCPU / 1536 MiB)
+  showmigrations painel -> [X] 0001_initial ... [X] 0006_experimentocarga_filamq_usuariomq
+  test painel.tests_final -> Ran 17 tests in 66.670s, OK
+limite: a reinstalacao dos wrappers root, sudoers e unidades systemd (docs/implantacao.md) nao foi repetida em VM nova,
+por falta de memoria no host para uma terceira VM Debian.

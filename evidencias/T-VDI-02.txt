@@ -1,0 +1,10 @@
+# T-VDI-02 - Repetir solicitacao e exceder cota/capacidade (numeracao do enunciado, secao 11)
+versao: 5b28bdb (Fase 4) | data: 2026-12-08 09:36 -0300 | maquina: Debian lab (console) + host (agente)
+fonte: trilha de auditoria do painel (Auditoria, filtro resultado=recusado), transcrita em 2026-12-10
+acao 1: operador1, com LAB-operador1-2 ativa, solicitou outro desktop
+resultado 1: recusado antes de qualquer clone -> "Cota atingida: cada usuario pode ter 1 desktop(s)"
+acao 2: admin solicitou o perfil medio (2 vCPU, 1536 MiB) com o pequeno do operador1 ativo
+resultado 2: recusado antes de qualquer clone -> "Capacidade insuficiente: em uso 1/2 vCPU e 768/1536 MiB; o perfil pede 2 vCPU e 1536 MiB"
+conferencia: nenhuma VM LAB-* nova no VirtualBox; reserva de capacidade inalterada
+idempotencia (pedido repetido com o mesmo identificador de operacao): coberta por painel.tests_final.Laboratorio
+captura: evidencias/capturas/console/15-auditoria-recusas-cota-capacidade-bloqueio.jpg
