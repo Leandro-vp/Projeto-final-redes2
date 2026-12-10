@@ -1,7 +1,7 @@
 # Roteiro da demonstração (até 10 minutos)
 
 **Projeto:** Console integrado e serviços de rede · Redes de Computadores II · N2
-**Versão demonstrada:** tag `entrega-final-n2` · commit `f1d672476da9ceb70c8d1a8a3545c6d685fe7a37`
+**Versão demonstrada:** tag `entrega-final-n2` · commit `65429bcfe47c166677db110d333ac1aaf22b6cb5`
 **Repositório:** https://github.com/Leandro-vp/Projeto-final-redes2
 
 ## Antes de começar (fora do tempo)

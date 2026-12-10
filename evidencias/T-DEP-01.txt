@@ -1,7 +1,7 @@
 # T-DEP-01 - Implantacao da versao entregue a partir de copia limpa (copia isolada no Debian)
-versao: f1d6724 (tag entrega-final-n2) | data: 2026-12-10 16:20 -0300 | maquina: Debian lab | dir: /tmp/console-dep
+versao: 65429bc (tag entrega-final-n2) | data: 2026-12-10 16:20 -0300 | maquina: Debian lab | dir: /tmp/console-dep
 acao:
-  git clone /opt/console/app /tmp/console-dep && git checkout entrega-final-n2     # HEAD f1d6724
+  git clone /opt/console/app /tmp/console-dep && git checkout entrega-final-n2     # HEAD 65429bc
   export CONSOLE_SECRET_KEY=dep CONSOLE_DB=/tmp/dep.sqlite3                         # banco novo e vazio
   python manage.py check; migrate --noinput; showmigrations painel; test painel.tests_final
 resultado observado (captura 18-T-DEP-01...):
