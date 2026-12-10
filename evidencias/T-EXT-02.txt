@@ -1,0 +1,26 @@
+Dec 10 14:11:29 lab systemd[1]: Stopping rabbitmq-server.service - RabbitMQ Messaging Server...
+Dec 10 14:11:57 lab systemd[1]: Stopped rabbitmq-server.service - RabbitMQ Messaging Server.
+Dec 10 14:14:32 lab systemd[1]: Starting rabbitmq-server.service - RabbitMQ Messaging Server...
+Dec 10 14:15:14 lab systemd[1]: Started rabbitmq-server.service - RabbitMQ Messaging Server.
+--- filas:
+Timeout: 60.0 seconds ...
+Listing queues for vhost empresa ...
+name	messages_ready	messages_unacknowledged	consumers
+pedidos.dlq	2	0	0
+pedidos	0	0	1
+--- log do broker (/var/log/rabbitmq), autenticacao do usuario consumidor:
+2026-12-10 14:09:08.902359-03:00 [error] <0.6110.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:11.966636-03:00 [error] <0.6118.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:15.048713-03:00 [error] <0.6124.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:18.167369-03:00 [error] <0.6132.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:21.410283-03:00 [error] <0.6140.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:24.498130-03:00 [error] <0.6146.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:27.542076-03:00 [error] <0.6154.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:30.575737-03:00 [error] <0.6162.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:33.628653-03:00 [error] <0.6169.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:36.675649-03:00 [error] <0.6177.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:39.783706-03:00 [error] <0.6183.0> PLAIN login refused: user 'consumidor' - invalid credentials
+2026-12-10 14:09:45.741438-03:00 [info] <0.6197.0> Created user 'consumidor'
+2026-12-10 14:09:45.783669-03:00 [info] <0.6200.0> Successfully set permissions for user 'consumidor' in virtual host 'empresa' to '^$', '^$', '^pedidos(\.dlq)?$'
+2026-12-10 14:09:46.671883-03:00 [info] <0.6210.0> connection 192.168.100.20:60600 -> 192.168.100.10:5672: user 'consumidor' authenticated and granted access to vhost 'empresa'
+2026-12-10 14:15:16.814940-03:00 [info] <0.651.0> connection 192.168.100.20:53794 -> 192.168.100.10:5672: user 'consumidor' authenticated and granted access to vhost 'empresa'
