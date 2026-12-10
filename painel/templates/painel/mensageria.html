@@ -1,0 +1,224 @@
+{% extends "painel/base.html" %}
+{% load static %}
+{# F5.3 - painel/templates/painel/mensageria.html #}
+{% block titulo %}Mensageria{% endblock %}
+{% block conteudo %}
+<h2>Mensageria · RabbitMQ · {{ servidor.nome }}</h2>
+<p id="status" class="status" role="status">Consultando…</p>
+<div class="grade2">
+<section class="card">
+  <h3>Broker</h3>
+  <table class="kv"><tbody id="geral"></tbody></table>
+  {% if pode.mq_admin %}<p><button class="btn sec" id="btn-top">Aplicar topologia padrão (pedidos + DLQ)…</button>
+    <span id="top-st" role="status"></span></p>{% endif %}
+</section>
+<section class="card">
+  <h3>Publicar mensagem de teste</h3>
+  {% if pode.mq %}
+  <form id="form-pub">
+    <label for="p-texto">Conteúdo (vai para pedidos.ex → fila pedidos; o corpo NÃO é auditado)</label>
+    <textarea id="p-texto" rows="3" maxlength="2000">pedido de teste do console</textarea>
+    <button class="btn" type="submit">Publicar</button>
+  </form>
+  <p id="p-res" role="status"></p>
+  {% else %}<p class="alerta aviso">Seu perfil ({{ papel }}) só consulta.</p>{% endif %}
+</section>
+</div>
+<section class="card" style="margin-top:12px">
+  <h3>Filas</h3>
+  <div class="rolagem"><table>
+    <thead><tr><th>Fila</th><th>Tipo</th><th>Prontas</th><th>Não confirmadas</th><th>Consumidores</th><th>Publ./s</th><th>Entreg./s</th><th>Ações</th></tr></thead>
+    <tbody id="filas"></tbody>
+  </table></div>
+  <pre class="json" id="espiar" hidden></pre>
+  {% if pode.mq_admin %}
+  <h3 style="margin-top:12px">Criar fila</h3>
+  <form id="form-fila" class="linha" novalidate>
+    <div><label for="f-nome">Nome</label><input id="f-nome" maxlength="60" placeholder="notificacoes"></div>
+    <div><label for="f-tipo">Tipo</label><select id="f-tipo"><option>quorum</option><option>classic</option></select></div>
+    <div><label><input type="checkbox" id="f-duravel" checked> durável</label></div>
+    <div><label><input type="checkbox" id="f-dlx" checked> mensagens mortas → pedidos.dlx</label></div>
+    <div><label><input type="checkbox" id="f-ligar" checked> ligar a pedidos.ex</label></div>
+    <div><label for="f-limite">Limite de entregas</label><input type="number" id="f-limite" min="1" max="20" value="3" style="width:6em"></div>
+    <div><label for="f-max">Máx. mensagens</label><input type="number" id="f-max" min="1" style="width:8em"></div>
+    <div><label for="f-ttl">TTL (ms)</label><input type="number" id="f-ttl" min="1000" style="width:8em"></div>
+    <button class="btn" type="submit">Criar…</button>
+  </form>
+  <p id="f-st" role="status"></p>
+  {% endif %}
+</section>
+<div class="grade2" style="margin-top:12px">
+<section class="card">
+  <h3>Usuários de aplicação</h3>
+  {% if pode.mq_admin %}
+  <form id="form-usu" class="linha">
+    <div><label for="u-nome">Nome</label><input id="u-nome" maxlength="40" placeholder="consumidor"></div>
+    <div><label for="u-papel">Papel</label><select id="u-papel"><option>produtor</option><option>consumidor</option></select></div>
+    <button class="btn" type="submit">Criar…</button>
+  </form>
+  <div id="u-senha" role="status"></div>
+  {% endif %}
+  <div class="rolagem"><table>
+    <thead><tr><th>Nome</th><th>Papel</th><th>Situação</th><th>Criado</th><th>Ações</th></tr></thead>
+    <tbody id="usuarios"></tbody>
+  </table></div>
+</section>
+<section class="card">
+  <h3>Versões das definições (backup)</h3>
+  <div class="rolagem"><table>
+    <thead><tr><th>Versão</th><th>Motivo</th><th>Autor</th><th>Criada</th><th>Ações</th></tr></thead>
+    <tbody id="versoes"></tbody>
+  </table></div>
+</section>
+</div>
+<section class="card" style="margin-top:12px">
+  <h3>Experimento de carga</h3>
+  <p class="mudo">Hipótese: mensagens persistentes com confirmação (B, C) têm vazão menor e latência maior que
+    mensagens transitórias (A), mas não perdem mensagens confirmadas quando o broker reinicia.
+    A = classic transitória sem confirms · B = classic durável + confirms · C = quorum + confirms · C1 = C com prefetch 1.</p>
+  {% if pode.mq %}
+  <form id="form-carga" class="linha">
+    <div><label for="k-cen">Cenário</label><select id="k-cen"><option>A</option><option>B</option><option>C</option><option>C1</option></select></div>
+    <div><label for="k-n">Mensagens</label><input type="number" id="k-n" value="10000" min="100" max="50000" style="width:8em"></div>
+    <button class="btn" type="submit">Executar…</button>
+  </form>
+  <p id="k-st" role="status"></p>
+  {% endif %}
+  <canvas id="grafico" height="110" aria-label="Vazão e latência por cenário"></canvas>
+  <div class="rolagem"><table>
+    <thead><tr><th>Quando</th><th>Cenário</th><th>n</th><th>Vazão fim a fim (msg/s)</th><th>Latência p50 / p95 (ms)</th><th>Perdidas</th><th>Duplicadas</th><th>Reconexões</th></tr></thead>
+    <tbody id="experimentos"></tbody>
+  </table></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'painel/vendor/chart.umd.js' %}"></script>
+<script>
+const ADMIN = {{ pode.mq_admin|yesno:"true,false" }}, OPERA = {{ pode.mq|yesno:"true,false" }};
+let grafico = null;
+async function estado() {
+  const d = await api("/api/mq/estado/"), linha = (k, v) => h("tr", {}, h("th", {}, k), h("td", {}, v));
+  const g = d.geral || {};
+  document.getElementById("geral").replaceChildren(
+    linha("Serviço", h("span", {}, selo(d.servico.estado), " ", h("small", {}, d.servico.detalhe))),
+    d.erro ? linha("API", d.erro) : linha("Versão", `RabbitMQ ${g.versao} · Erlang ${g.erlang}`),
+    linha("Portas", "AMQP 192.168.100.10:5672 · gerenciamento 127.0.0.1:15672"),
+    linha("Mensagens", `${g.totais?.messages_ready ?? "—"} prontas · ${g.totais?.messages_unacknowledged ?? "—"} sem ack`),
+    linha("Taxas (msg/s)", `publicação ${g.taxas?.publish ?? 0} · entrega ${g.taxas?.deliver_get ?? 0} · reentrega ${g.taxas?.redeliver ?? 0}`),
+    linha("Memória / disco", `${g.memoria_mb ?? "—"} de ${g.memoria_limite_mb ?? "—"} MiB · ${g.disco_livre_mb ?? "—"} MiB livres`),
+    linha("Alarmes", g.alarmes ? `memória: ${g.alarmes.memoria ? "SIM" : "não"} · disco: ${g.alarmes.disco ? "SIM" : "não"}` : "—"));
+  preencherTabela(document.getElementById("filas"), d.filas.map((q) => [
+    h("strong", {}, q.nome), q.tipo + (q.duravel ? " · durável" : " · transitória"), q.prontas, q.nao_confirmadas,
+    q.consumidores, q.taxa_publicacao ?? 0, q.taxa_entrega ?? 0, h("span", {},
+      OPERA ? h("button", {class: "btn sec pequeno", onclick: () => espiar(q.nome)}, "Espiar") : "", " ",
+      ADMIN ? h("button", {class: "btn sec pequeno", onclick: () => tarefaFila("esvaziar", q, "Esvaziar",
+        `Apagar ${q.prontas} mensagem(ns) prontas da fila ${q.nome}. Não há como recuperar.`)}, "Esvaziar…") : "", " ",
+      ADMIN ? h("button", {class: "btn perigo pequeno", onclick: () => tarefaFila("remover", q, "Remover",
+        `Remover a fila ${q.nome} e as ${q.prontas} mensagens nela. As definições atuais são salvas antes.`)}, "Remover…") : "")]),
+    8, "Nenhuma fila no vhost empresa.");
+  document.getElementById("status").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR");
+}
+async function espiar(fila) {
+  const pre = document.getElementById("espiar");
+  try { const d = await api("/api/mq/espiar/?fila=" + encodeURIComponent(fila) + "&n=5");
+    pre.hidden = false; pre.textContent = `Fila ${fila} (mensagens devolvidas à fila após a leitura):\n` + JSON.stringify(d.mensagens, null, 2);
+  } catch (e) { notificar("erro", e.message); }
+}
+async function tarefaFila(acao, q, rotulo, texto) {
+  if (!await confirmar(rotulo + " " + q.nome + "?", "Servidor {{ servidor.nome }} · RabbitMQ · " + texto, rotulo)) return;
+  try { await executarTarefa(`/api/mq/filas/${acao}/`, {fila: q.nome}, document.getElementById("f-st") || document.getElementById("status")); }
+  catch (e) { notificar("erro", e.message); }
+  estado(); versoes();
+}
+async function usuarios() {
+  const d = await api("/api/mq/usuarios/");
+  preencherTabela(document.getElementById("usuarios"), d.usuarios.map((u) => [
+    h("strong", {}, u.nome), u.papel, u.ativo ? "ativo" : "revogado " + fmtData(u.revogado_em), fmtData(u.criado_em),
+    ADMIN && u.ativo ? h("button", {class: "btn perigo pequeno", onclick: () => revogar(u)}, "Revogar…") : "—"]), 5,
+    "Nenhum usuário de aplicação.");
+}
+async function revogar(u) {
+  if (!await confirmar("Revogar " + u.nome + "?", "O usuário é removido do broker e as conexões abertas dele são fechadas. " +
+    "O cliente passará a receber ACCESS_REFUSED.", "Revogar")) return;
+  try { await post("/api/mq/usuarios/revogar/", {nome: u.nome}); notificar("ok", "Usuário revogado."); } catch (e) { notificar("erro", e.message); }
+  usuarios(); versoes();
+}
+async function versoes() {
+  const d = await api("/api/mq/versoes/");
+  preencherTabela(document.getElementById("versoes"), d.versoes.map((v) => [
+    "v" + v.numero, h("small", {}, v.descricao), v.autor, fmtData(v.criada_em),
+    ADMIN ? h("button", {class: "btn sec pequeno", onclick: () => restaurar(v)}, "Restaurar…") : "—"]), 5, "Nenhum backup ainda.");
+}
+async function restaurar(v) {
+  if (!await confirmar("Restaurar definições v" + v.numero + "?", "Reaplica filas, exchanges, bindings e permissões dessa versão. " +
+    "Usuários e senhas não são recriados.", "Restaurar")) return;
+  try { await executarTarefa("/api/mq/restaurar/", {versao_id: v.id}, document.getElementById("status")); } catch (e) { notificar("erro", e.message); }
+  estado(); versoes();
+}
+async function experimentos() {
+  const d = await api("/api/mq/experimentos/");
+  preencherTabela(document.getElementById("experimentos"), d.experimentos.map((e) => {
+    const r = e.resultado;
+    return [fmtData(e.executado_em), h("strong", {}, e.cenario), r.n, r.vazao_fim_a_fim_msg_s,
+      `${r.latencia_ms?.p50 ?? "—"} / ${r.latencia_ms?.p95 ?? "—"}`, r.perdidas, r.duplicadas,
+      `${r.reconexoes_produtor}/${r.reconexoes_consumidor}`];
+  }), 8, "Nenhum experimento executado.");
+  if (typeof Chart === "undefined") return;
+  const cen = ["A", "B", "C", "C1"], med = (arr) => { if (!arr.length) return null; const s = [...arr].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+  const vaz = cen.map((c) => med(d.experimentos.filter((e) => e.cenario === c).map((e) => e.resultado.vazao_fim_a_fim_msg_s)));
+  const p95 = cen.map((c) => med(d.experimentos.filter((e) => e.cenario === c).map((e) => e.resultado.latencia_ms?.p95).filter((x) => x != null)));
+  const dados = {labels: cen, datasets: [
+    {label: "Vazão fim a fim (msg/s, mediana)", data: vaz, yAxisID: "y"},
+    {label: "Latência p95 (ms, mediana)", data: p95, yAxisID: "y1", type: "line"}]};
+  if (grafico) { grafico.data = dados; grafico.update(); return; }
+  grafico = new Chart(document.getElementById("grafico"), {type: "bar", data: dados, options: {scales: {
+    y: {title: {display: true, text: "msg/s"}, beginAtZero: true},
+    y1: {position: "right", title: {display: true, text: "ms"}, beginAtZero: true, grid: {drawOnChartArea: false}}}}});
+}
+const fp = document.getElementById("form-pub");
+if (fp) fp.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try { const r = await post("/api/mq/publicar/", {texto: document.getElementById("p-texto").value});
+    document.getElementById("p-res").textContent = `✔ roteada · message_id ${r.message_id} · ${fmtHora(r.instante)}`; }
+  catch (e) { document.getElementById("p-res").textContent = "✖ " + e.message; }
+  estado();
+});
+const ff = document.getElementById("form-fila");
+if (ff) ff.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const v = (id) => document.getElementById(id), nome = v("f-nome").value.trim();
+  if (!await confirmar("Criar fila " + nome + "?", `Tipo ${v("f-tipo").value}. As definições atuais são salvas antes.`, "Criar")) return;
+  try { await executarTarefa("/api/mq/filas/criar/", {nome, tipo: v("f-tipo").value, duravel: v("f-duravel").checked ? "1" : "0",
+    dlx: v("f-dlx").checked ? "1" : "0", ligar: v("f-ligar").checked ? "1" : "0", limite_entregas: v("f-limite").value,
+    max_mensagens: v("f-max").value, ttl_ms: v("f-ttl").value}, v("f-st")); } catch (e) { notificar("erro", e.message); }
+  estado(); versoes();
+});
+const fu = document.getElementById("form-usu");
+if (fu) fu.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const nome = document.getElementById("u-nome").value.trim(), papel = document.getElementById("u-papel").value;
+  if (!await confirmar("Criar usuário " + nome + "?", `Papel ${papel}. A senha aparecerá UMA vez: copie para o cliente.`, "Criar")) return;
+  try { const r = await post("/api/mq/usuarios/criar/", {nome, papel});
+    document.getElementById("u-senha").replaceChildren(h("div", {class: "alerta ok"}, "Usuário ", h("code", {}, r.usuario),
+      " criado. Senha (mostrada só agora): ", h("code", {}, r.senha))); }
+  catch (e) { notificar("erro", e.message); }
+  usuarios(); versoes();
+});
+const fc = document.getElementById("form-carga");
+if (fc) fc.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const c = document.getElementById("k-cen").value, n = document.getElementById("k-n").value;
+  if (!await confirmar("Executar cenário " + c + "?", `${n} mensagens de 1 KiB numa fila temporária, a partir do Debian. ` +
+    "O broker ficará ocupado durante o teste.", "Executar")) return;
+  try { await executarTarefa("/api/mq/carga/", {cenario: c, n}, document.getElementById("k-st")); } catch (e) { notificar("erro", e.message); }
+  experimentos();
+});
+const bt = document.getElementById("btn-top");
+if (bt) bt.addEventListener("click", async () => {
+  if (!await confirmar("Aplicar topologia padrão?", "Cria/ajusta pedidos.ex → pedidos (quorum, limite 3 entregas, DLX) e pedidos.dlx → pedidos.dlq.", "Aplicar")) return;
+  try { await executarTarefa("/api/mq/topologia/", {}, document.getElementById("top-st")); } catch (e) { notificar("erro", e.message); }
+  estado(); versoes();
+});
+sondar(estado, 5000); usuarios(); versoes(); experimentos();
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+// F2.1 - /etc/bind/named.conf.local  (SUBSTITUI; zonas gerenciadas pelo Console N2)
+zone "empresa.test" {
+    type primary;
+    file "/etc/bind/zonas/db.empresa.test";
+};
+
+zone "100.168.192.in-addr.arpa" {
+    type primary;
+    file "/etc/bind/zonas/db.192.168.100";
+};

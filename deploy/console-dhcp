@@ -1,0 +1,49 @@
+#!/bin/bash
+# F3.4 - /usr/local/sbin/console-dhcp  (root, via sudo, SOMENTE pelo console-gateway)
+# uso: console-dhcp aplicar      (JSON completo do kea-dhcp4.conf no stdin, máx. 64 KiB)
+#      console-dhcp concessoes   (lease4-get-all pelo socket de controle -> JSON)
+#      console-dhcp estado       (config-get resumido + versão)
+# aplicar: valida (kea-dhcp4 -t) -> backup -> instala -> config-reload -> confere.
+# Falha em qualquer passo: a configuração anterior volta e o código de saída é 4 ou 5.
+set -eu
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+CONF=/etc/kea/kea-dhcp4.conf
+SOCK=/run/kea/kea4-ctrl-socket
+BK=/var/lib/console-backups/dhcp
+
+cmd() {  # envia um comando JSON ao socket de controle do Kea
+  printf '%s' "$1" | socat -t 5 - "UNIX-CONNECT:$SOCK"
+}
+
+[ "$#" -eq 1 ] || { echo "uso: console-dhcp aplicar|concessoes|estado" >&2; exit 2; }
+case "$1" in
+  aplicar)
+    tmp=$(mktemp /tmp/console-kea.XXXXXX.json); trap 'rm -f "$tmp"' EXIT
+    head -c 65536 > "$tmp"
+    if ! saida=$(kea-dhcp4 -t "$tmp" 2>&1); then
+      echo "$saida" | grep -iE 'error|erro' | tail -5 >&2
+      exit 4
+    fi
+    install -d -m 700 "$BK"
+    cp -p "$CONF" "$BK/kea-dhcp4.conf.$(date +%Y%m%d%H%M%S)"
+    install -m 644 -o root -g root "$tmp" "$CONF"
+    r=$(cmd '{"command":"config-reload"}' || true)
+    if ! echo "$r" | grep -q '"result": *0'; then
+      echo "config-reload falhou: $r" | head -c 400 >&2
+      ultimo=$(ls -1t "$BK"/kea-dhcp4.conf.* | head -1)
+      install -m 644 "$ultimo" "$CONF"
+      cmd '{"command":"config-reload"}' >/dev/null || systemctl restart kea-dhcp4-server
+      exit 5
+    fi
+    echo "resultado=ok"
+    echo "validacao=kea-dhcp4 -t sem erros"
+    ;;
+  concessoes)
+    cmd '{"command":"lease4-get-all"}'
+    ;;
+  estado)
+    cmd '{"command":"version-get"}'; echo
+    cmd '{"command":"status-get"}'
+    ;;
+  *) echo "acao nao permitida" >&2; exit 3 ;;
+esac

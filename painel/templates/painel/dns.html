@@ -1,0 +1,141 @@
+{% extends "painel/base.html" %}
+{# F2.3 - painel/templates/painel/dns.html #}
+{% block titulo %}DNS{% endblock %}
+{% block conteudo %}
+<h2>DNS interno · BIND 9 · {{ servidor.nome }}</h2>
+<p id="status" class="status" role="status">Consultando…</p>
+<div class="grade2">
+<section class="card">
+  <h3>Resumo</h3>
+  <table class="kv"><tbody id="resumo"></tbody></table>
+</section>
+<section class="card">
+  <h3>Consulta de teste (dig no servidor)</h3>
+  <form id="form-consulta" class="linha">
+    <div><label for="c-nome">Nome ou IP</label><input id="c-nome" value="site.{{ zona }}" maxlength="120"></div>
+    <div><label for="c-tipo">Tipo</label><select id="c-tipo"><option>A</option><option>MX</option><option>CNAME</option>
+      <option>TXT</option><option>PTR</option><option>SOA</option><option>NS</option></select></div>
+    <div><label><input type="checkbox" id="c-tcp"> TCP</label></div>
+    <button class="btn" type="submit">Consultar</button>
+  </form>
+  <pre class="log" id="c-saida" tabindex="0">Use para comprovar respostas positivas e NXDOMAIN.</pre>
+</section>
+</div>
+<section class="card" style="margin-top:12px">
+  <h3>Registros</h3>
+  {% if pode.dns %}
+  <form id="form-reg" class="linha" novalidate>
+    <input type="hidden" id="r-id">
+    <div><label for="r-zona">Zona</label><select id="r-zona"><option>{{ zona }}</option><option>{{ reversa }}</option></select></div>
+    <div><label for="r-nome">Nome</label><input id="r-nome" maxlength="63" placeholder="intranet ou 30"></div>
+    <div><label for="r-tipo">Tipo</label><select id="r-tipo"><option>A</option><option>CNAME</option><option>MX</option><option>TXT</option><option>PTR</option></select></div>
+    <div><label for="r-valor">Valor</label><input id="r-valor" maxlength="255" placeholder="192.168.100.10"></div>
+    <div><label for="r-prio">Prioridade (MX)</label><input type="number" id="r-prio" min="0" max="100" style="width:6em"></div>
+    <div><label for="r-ttl">TTL (s)</label><input type="number" id="r-ttl" min="60" max="86400" value="300" style="width:7em"></div>
+    <button class="btn" type="submit" id="r-salvar">Salvar e aplicar…</button>
+    <button class="btn sec" type="button" id="r-limpar">Limpar</button>
+  </form>
+  <p class="campo-erro" id="r-erro" role="alert"></p>
+  <p id="r-tarefa" role="status"></p>
+  {% else %}<p class="alerta aviso">Seu perfil ({{ papel }}) só consulta os registros.</p>{% endif %}
+  <div class="rolagem"><table>
+    <thead><tr><th>Zona</th><th>Nome</th><th>Tipo</th><th>Valor</th><th>TTL</th><th>Situação</th><th>Ações</th></tr></thead>
+    <tbody id="registros"></tbody>
+  </table></div>
+</section>
+<section class="card" style="margin-top:12px">
+  <h3>Versões das zonas</h3>
+  <div class="rolagem"><table>
+    <thead><tr><th>Zona</th><th>Versão</th><th>Mudança</th><th>Autor</th><th>Criada</th><th>Aplicada</th><th>SHA-256</th><th>Ações</th></tr></thead>
+    <tbody id="versoes"></tbody>
+  </table></div>
+  <pre class="json" id="v-conteudo" hidden></pre>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const PODE = {{ pode.dns|yesno:"true,false" }};
+async function estado() {
+  const d = await api("/api/dns/estado/");
+  const linha = (k, v) => h("tr", {}, h("th", {}, k), h("td", {}, v));
+  document.getElementById("resumo").replaceChildren(
+    linha("Serviço", h("span", {}, selo(d.servico.estado), " ", h("small", {}, d.servico.detalhe))),
+    linha("Servidor / porta", d.servidor + " : 53 (UDP e TCP)"),
+    ...d.zonas.map((z) => linha("Zona " + z.zona, "serial ativo " + (z.serial_ativo || "sem resposta") +
+      " · versão aplicada " + (z.versao_aplicada || "—"))),
+    linha("Tarefa em andamento", d.tarefa_ativa ? d.tarefa_ativa.slice(0, 8) : "nenhuma"));
+  document.getElementById("status").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR");
+}
+async function registros() {
+  const d = await api("/api/dns/registros/");
+  preencherTabela(document.getElementById("registros"), d.registros.map((r) => [
+    r.zona, h("strong", {}, r.nome), r.tipo, (r.prioridade != null ? r.prioridade + " " : "") + r.valor, r.ttl,
+    r.protegido ? "🔒 protegido" : "editável",
+    PODE && !r.protegido ? h("span", {},
+      h("button", {class: "btn sec pequeno", onclick: () => editar(r)}, "Editar"), " ",
+      h("button", {class: "btn perigo pequeno", onclick: () => remover(r)}, "Remover…")) : "—"]), 7);
+}
+async function versoes() {
+  const d = await api("/api/dns/versoes/");
+  preencherTabela(document.getElementById("versoes"), d.versoes.map((v) => [
+    v.zona, "v" + v.numero, h("small", {}, v.descricao), v.autor, fmtData(v.criada_em), v.aplicada ? "✔ sim" : "✖ não",
+    h("code", {}, v.sha256),
+    h("span", {}, h("button", {class: "btn sec pequeno", onclick: () => ver(v)}, "Ver"), " ",
+      PODE && v.aplicada ? h("button", {class: "btn pequeno", onclick: () => restaurar(v)}, "Restaurar…") : "")]), 8,
+    "Nenhuma versão gerada ainda.");
+}
+async function ver(v) {
+  const d = await api("/api/dns/versoes/" + v.id + "/");
+  const pre = document.getElementById("v-conteudo");
+  pre.hidden = false; pre.textContent = d.conteudo;
+}
+function editar(r) {
+  for (const [k, v] of Object.entries({id: r.id, zona: r.zona, nome: r.nome, tipo: r.tipo, valor: r.valor,
+    prio: r.prioridade ?? "", ttl: r.ttl})) document.getElementById("r-" + k).value = v;
+  document.getElementById("r-nome").focus();
+}
+async function aplicarTarefa(url, campos) {
+  const st = document.getElementById("r-tarefa");
+  try { await executarTarefa(url, campos, st); } catch (e) { notificar("erro", e.message); mostrarErroCampo("r-erro", e.message); }
+  registros(); versoes(); estado();
+}
+async function remover(r) {
+  if (!await confirmar("Remover registro?", `Servidor {{ servidor.nome }} · zona ${r.zona}: remover ${r.nome} ${r.tipo} ${r.valor}. ` +
+    "Uma nova versão da zona será gerada, validada e recarregada; clientes deixarão de resolver esse nome.", "Remover")) return;
+  aplicarTarefa("/api/dns/remover/", {id: r.id});
+}
+async function restaurar(v) {
+  if (!await confirmar("Restaurar versão?", `Zona ${v.zona}: reaplicar o conteúdo da v${v.numero} com serial novo. ` +
+    "Os registros editáveis do painel passam a ser os dessa versão.", "Restaurar")) return;
+  aplicarTarefa("/api/dns/restaurar/", {versao_id: v.id});
+}
+const form = document.getElementById("form-reg");
+if (form) {
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    mostrarErroCampo("r-erro", "");
+    const c = {zona: "r-zona", nome: "r-nome", tipo: "r-tipo", valor: "r-valor", prioridade: "r-prio", ttl: "r-ttl", id: "r-id"};
+    const campos = Object.fromEntries(Object.entries(c).map(([k, id]) => [k, document.getElementById(id).value.trim()]));
+    if (!campos.nome || !campos.valor) { mostrarErroCampo("r-erro", "Preencha nome e valor."); return; }
+    if (!await confirmar(campos.id ? "Alterar registro?" : "Criar registro?",
+      `Servidor {{ servidor.nome }} · zona ${campos.zona}: ${campos.nome} ${campos.tipo} ${campos.valor}. ` +
+      "Será gerada uma nova versão, validada com named-checkzone e recarregada com rndc.", "Aplicar")) return;
+    await aplicarTarefa("/api/dns/salvar/", campos);
+    form.reset(); document.getElementById("r-id").value = "";
+  });
+  document.getElementById("r-limpar").addEventListener("click", () => { form.reset(); document.getElementById("r-id").value = ""; });
+}
+document.getElementById("form-consulta").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const q = new URLSearchParams({nome: document.getElementById("c-nome").value, tipo: document.getElementById("c-tipo").value,
+    tcp: document.getElementById("c-tcp").checked ? "1" : "0"});
+  const pre = document.getElementById("c-saida");
+  try {
+    const r = await api("/api/dns/consultar/?" + q);
+    pre.textContent = `${r.consulta} @${r.servidor}\nstatus: ${r.status}  tempo: ${r.tempo_ms ?? "?"} ms  (${fmtData(r.instante)})\n\n` +
+      (r.respostas.join("\n") || "(sem respostas)");
+  } catch (e) { pre.textContent = e.message; }
+});
+sondar(estado, 10000); registros(); versoes();
+</script>
+{% endblock %}

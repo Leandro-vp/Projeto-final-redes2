@@ -1,0 +1,32 @@
+# --- Segredos: NUNCA versionar os arquivos reais ---
+agente/agente.env
+config/console.env
+*.env
+!*.env.example
+.env
+.env.*
+
+# --- Máquinas virtuais ---
+*.vdi
+*.vmdk
+*.ova
+
+# --- Python / Django ---
+__pycache__/
+*.py[cod]
+*.sqlite3
+db.sqlite3
+staticfiles/
+media/
+.venv/
+venv/
+*.log
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Editores / SO ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

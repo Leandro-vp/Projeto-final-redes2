@@ -1,0 +1,30 @@
+{% extends "painel/base.html" %}
+{# F1.8 - painel/templates/painel/tarefas.html #}
+{% block titulo %}Tarefas{% endblock %}
+{% block conteudo %}
+<h2>Tarefas · {{ servidor.nome }}</h2>
+<p class="mudo">Toda alteração é registrada como tarefa antes de executar. Estados: solicitada, em execução,
+  concluída, falha e resultado desconhecido (timeout: o servidor pode ter executado; reconcilie antes de repetir).
+  {% if not pode.auditoria_global %}Você vê apenas as suas tarefas.{% endif %}</p>
+<section class="card">
+  <div class="rolagem"><table>
+    <thead><tr><th>Criada</th><th>Tipo</th><th>Recurso</th><th>Usuário</th><th>Estado</th><th>Duração</th><th>Detalhe</th></tr></thead>
+    <tbody id="lista"></tbody>
+  </table></div>
+  <p class="mudo" id="atualizado" role="status"></p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function carregar() {
+  const d = await api("/api/tarefas/");
+  preencherTabela(document.getElementById("lista"), d.tarefas.map((t) => [
+    fmtData(t.criada_em), h("code", {}, t.tipo), t.recurso, t.usuario || "—", selo(t.estado),
+    t.duracao_ms != null ? (t.duracao_ms / 1000).toFixed(1) + " s" : "—",
+    h("small", {}, t.erro || JSON.stringify(t.resultado || {}).slice(0, 160)),
+  ]), 7, "Nenhuma tarefa registrada.");
+  document.getElementById("atualizado").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR");
+}
+sondar(carregar, 3000);
+</script>
+{% endblock %}

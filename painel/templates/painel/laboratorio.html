@@ -1,0 +1,112 @@
+{% extends "painel/base.html" %}
+{# F4.5 - painel/templates/painel/laboratorio.html #}
+{% block titulo %}Laboratórios virtuais{% endblock %}
+{% block conteudo %}
+<h2>Laboratórios virtuais · desktops sob demanda</h2>
+<p class="mudo">Os desktops executam no computador físico (VirtualBox). O console reserva CPU/RAM antes de criar,
+  aplica a cota por usuário e só libera o acesso depois de verificar o RDP. Desktops são descartáveis:
+  excluir remove o disco do clone; desligar libera CPU/RAM, mas o disco continua ocupado.</p>
+<div class="grade2">
+<section class="card">
+  <h3>Solicitar desktop</h3>
+  {% if pode.lab %}
+  <form id="form-sol" class="linha">
+    <div><label for="s-imagem">Imagem</label><select id="s-imagem"></select></div>
+    <div><label for="s-perfil">Perfil</label><select id="s-perfil"></select></div>
+    <button class="btn" type="submit">Solicitar…</button>
+  </form>
+  <p id="s-tarefa" role="status"></p>
+  {% else %}<p class="alerta aviso">Seu perfil ({{ papel }}) não solicita desktops.</p>{% endif %}
+  <table class="kv"><tbody id="cota"></tbody></table>
+</section>
+<section class="card">
+  <h3>Host físico (medido) <button class="btn sec pequeno" id="btn-ind">Atualizar</button></h3>
+  <table class="kv"><tbody id="host"></tbody></table>
+  {% if pode.lab_admin %}<p><button class="btn sec" id="btn-rec">Reconciliar banco × host</button>
+    <span id="rec-st" role="status"></span></p><pre class="json" id="rec-saida" hidden></pre>{% endif %}
+</section>
+</div>
+<section class="card" style="margin-top:12px">
+  <h3>Instâncias {% if pode.lab_admin %}(todas){% else %}(suas){% endif %}</h3>
+  <div class="rolagem"><table>
+    <thead><tr><th>Nome</th><th>Dono</th><th>Imagem / perfil</th><th>Atribuído</th><th>Medido</th><th>Estado</th><th>Acesso</th><th>Ações</th></tr></thead>
+    <tbody id="instancias"></tbody>
+  </table></div>
+  <p class="mudo">Acesso pelo Ubuntu: Remmina → protocolo RDP → endereço mostrado acima → usuário e senha da instância.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const PODE = {{ pode.lab|yesno:"true,false" }};
+let medidos = {};
+async function catalogo() {
+  const d = await api("/api/lab/catalogo/");
+  const si = document.getElementById("s-imagem"), sp = document.getElementById("s-perfil");
+  if (si && !si.options.length) {
+    d.imagens.forEach((i) => si.append(h("option", {value: i.id}, `${i.nome} (${i.versao})`)));
+    d.perfis.forEach((p) => sp.append(h("option", {value: p.id}, `${p.nome} · ${p.vcpu} vCPU / ${(p.ram_mb / 1024).toFixed(1)} GiB`)));
+  }
+  const u = d.uso, linha = (k, v) => h("tr", {}, h("th", {}, k), h("td", {}, v));
+  document.getElementById("cota").replaceChildren(
+    linha("Sua cota", `${d.minhas} de ${d.cota} desktop(s)`),
+    linha("Capacidade reservada", `${u.vcpu}/${u.cap_vcpu} vCPU · ${u.ram_mb}/${u.cap_ram_mb} MiB (${u.instancias} instância(s))`));
+}
+async function indicadores() {
+  const linha = (k, v) => h("tr", {}, h("th", {}, k), h("td", {}, v));
+  try {
+    const d = await api("/api/lab/indicadores/"), x = d.host;
+    medidos = Object.fromEntries(d.instancias.map((i) => [i.nome, i]));
+    document.getElementById("host").replaceChildren(
+      linha("CPU do host", `${x.cpu_uso_pct}% (${x.nucleos_logicos} núcleos lógicos)`),
+      linha("RAM do host", `${x.ram_usada_mb ?? "?"} de ${x.ram_total_mb ?? "?"} MiB usados`),
+      linha("Disco das VMs", `${x.disco_livre_gb} GB livres de ${x.disco_total_gb} GB`),
+      linha("VirtualBox", `${x.vbox_versao} · ${x.vms_em_execucao} VM(s) em execução`),
+      linha("Coleta", "VBoxManage metrics, " + fmtHora(d.instante)));
+  } catch (e) { document.getElementById("host").replaceChildren(linha("Agente", e.message)); }
+}
+async function acao(i, tipo, rotulo, conseq) {
+  if (!await confirmar(rotulo + " " + i.nome + "?", `Host físico · ${i.nome} (${i.vcpu} vCPU / ${i.ram_mb} MiB, dono ${i.dono}). ${conseq}`, rotulo)) return;
+  try { await executarTarefa(`/api/lab/${tipo}/`, {id: i.id}, document.getElementById("s-tarefa")); }
+  catch (e) { notificar("erro", e.message); }
+  instancias(); catalogo();
+}
+async function instancias() {
+  const d = await api("/api/lab/instancias/");
+  preencherTabela(document.getElementById("instancias"), d.instancias.map((i) => {
+    const m = medidos[i.nome] || {};
+    const acesso = i.acesso ? h("span", {}, h("code", {}, i.acesso.endereco), h("br"),
+      h("small", {}, "usuário "), h("code", {}, i.acesso.usuario), h("br"), h("small", {}, "senha "), h("code", {}, i.acesso.senha))
+      : (i.ip || "—");
+    const b = [];
+    if (PODE && i.estado === "desligada") b.push(h("button", {class: "btn pequeno", onclick: () => acao(i, "iniciar", "Iniciar", "Reserva CPU/RAM de novo e liga a VM.")}, "Iniciar"));
+    if (PODE && ["disponivel", "iniciando"].includes(i.estado)) b.push(h("button", {class: "btn sec pequeno", onclick: () => acao(i, "desligar", "Desligar", "Pede desligamento ao sistema (ACPI); a sessão RDP cai. Libera CPU/RAM, o disco continua.")}, "Desligar"));
+    if (PODE && ["desligada", "disponivel", "falha", "iniciando"].includes(i.estado)) b.push(h("button", {class: "btn perigo pequeno", onclick: () => acao(i, "excluir", "Excluir", "A VM e o disco do clone serão REMOVIDOS. Arquivos dentro do desktop serão perdidos. A imagem-base não é afetada.")}, "Excluir"));
+    return [h("strong", {}, i.nome), i.dono, `${i.imagem} · ${i.perfil}`, `${i.vcpu} vCPU / ${i.ram_mb} MiB`,
+      m.cpu_uso_pct != null ? `CPU ${m.cpu_uso_pct}% · RAM ${Math.round((m.ram_uso_kb || 0) / 1024)} MiB` : "—",
+      h("span", {}, selo(i.estado), i.segundos_ate_pronta ? h("small", {}, ` pronta em ${i.segundos_ate_pronta} s`) : "",
+        i.erro ? h("br") : "", i.erro ? h("small", {}, i.erro) : ""), acesso, h("span", {}, ...b)];
+  }), 8, "Nenhuma instância.");
+}
+const form = document.getElementById("form-sol");
+if (form) form.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const im = document.getElementById("s-imagem"), pf = document.getElementById("s-perfil");
+  if (!await confirmar("Solicitar desktop?", `Imagem ${im.selectedOptions[0].text}, perfil ${pf.selectedOptions[0].text}. ` +
+    "A capacidade será reservada agora; a VM será clonada e iniciada no host.", "Solicitar")) return;
+  try { await executarTarefa("/api/lab/solicitar/", {imagem: im.value, perfil: pf.value}, document.getElementById("s-tarefa")); }
+  catch (e) { notificar("erro", e.message); }
+  instancias(); catalogo();
+});
+document.getElementById("btn-ind").addEventListener("click", () => indicadores().then(instancias));
+const rec = document.getElementById("btn-rec");
+if (rec) rec.addEventListener("click", async () => {
+  try {
+    const t = await executarTarefa("/api/lab/reconciliar/", {}, document.getElementById("rec-st"));
+    const pre = document.getElementById("rec-saida"); pre.hidden = false; pre.textContent = JSON.stringify(t.resultado, null, 2);
+  } catch (e) { notificar("erro", e.message); }
+  instancias();
+});
+catalogo(); indicadores().then(instancias);
+sondar(instancias, 5000);
+</script>
+{% endblock %}

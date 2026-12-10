@@ -1,0 +1,135 @@
+{% extends "painel/base.html" %}
+{# F3.4 - painel/templates/painel/dhcp.html #}
+{% block titulo %}DHCP{% endblock %}
+{% block conteudo %}
+<h2>DHCP · Kea DHCPv4 · {{ servidor.nome }}</h2>
+<p id="status" class="status" role="status">Consultando…</p>
+<section class="card">
+  <h3>Configuração aplicada</h3>
+  <table class="kv"><tbody id="resumo"></tbody></table>
+  <p class="mudo"><strong>Reserva</strong> é a regra "este MAC sempre recebe este IP". <strong>Concessão</strong> é o
+    empréstimo de um IP já entregue, com validade. <strong>Renovação</strong> é o cliente pedindo para estender a concessão.
+    Remover uma reserva NÃO revoga a concessão ativa: o cliente só muda de IP na próxima renovação ou ao expirar.</p>
+</section>
+<section class="card" style="margin-top:12px">
+  <h3>Concessões atuais <button class="btn sec pequeno" id="btn-conc">Atualizar</button></h3>
+  <div class="rolagem"><table>
+    <thead><tr><th>IP</th><th>MAC</th><th>Cliente</th><th>Início</th><th>Validade</th><th>Estado</th><th>Origem</th></tr></thead>
+    <tbody id="concessoes"></tbody>
+  </table></div>
+  <p class="mudo" id="conc-meta" role="status"></p>
+</section>
+<section class="card" style="margin-top:12px">
+  <h3>Reservas</h3>
+  {% if pode.dhcp %}
+  <form id="form-res" class="linha" novalidate>
+    <input type="hidden" id="r-id">
+    <div><label for="r-mac">MAC</label><input id="r-mac" maxlength="17" placeholder="08:00:27:aa:bb:cc"></div>
+    <div><label for="r-ip">IP (fora de {{ dhcp.faixa_inicio }}–{{ dhcp.faixa_fim }})</label><input id="r-ip" maxlength="15" placeholder="192.168.100.20"></div>
+    <div><label for="r-hostname">Hostname</label><input id="r-hostname" maxlength="63" placeholder="ubuntu"></div>
+    <div><label for="r-descricao">Descrição</label><input id="r-descricao" maxlength="120"></div>
+    <button class="btn" type="submit">Salvar e aplicar…</button>
+    <button class="btn sec" type="button" id="r-limpar">Limpar</button>
+  </form>
+  <p class="campo-erro" id="r-erro" role="alert"></p>
+  <p id="r-tarefa" role="status"></p>
+  {% else %}<p class="alerta aviso">Seu perfil ({{ papel }}) só consulta as reservas.</p>{% endif %}
+  <div class="rolagem"><table>
+    <thead><tr><th>IP</th><th>MAC</th><th>Hostname</th><th>Descrição</th><th>Por</th><th>Ações</th></tr></thead>
+    <tbody id="reservas"></tbody>
+  </table></div>
+</section>
+<section class="card" style="margin-top:12px">
+  <h3>Versões da configuração</h3>
+  <div class="rolagem"><table>
+    <thead><tr><th>Versão</th><th>Mudança</th><th>Autor</th><th>Criada</th><th>Aplicada</th><th>SHA-256</th><th>Ações</th></tr></thead>
+    <tbody id="versoes"></tbody>
+  </table></div>
+  <pre class="json" id="v-conteudo" hidden></pre>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const PODE = {{ pode.dhcp|yesno:"true,false" }};
+let reservasMac = new Set();
+async function estado() {
+  const d = await api("/api/dhcp/estado/"), c = d.config;
+  const linha = (k, v) => h("tr", {}, h("th", {}, k), h("td", {}, v));
+  document.getElementById("resumo").replaceChildren(
+    linha("Serviço", h("span", {}, selo(d.servico.estado), " ", h("small", {}, d.servico.detalhe))),
+    linha("Interface / sub-rede", c.interface + " · " + c.rede + " (porta UDP 67)"),
+    linha("Faixa dinâmica", c.faixa_inicio + " – " + c.faixa_fim),
+    linha("Duração da concessão", c.duracao_s + " s"),
+    linha("DNS entregue / domínio", c.dns + " · " + c.dominio),
+    linha("Gateway entregue", "nenhum (o Debian não roteia)"),
+    linha("Versão aplicada pelo console", d.versao_aplicada ? "v" + d.versao_aplicada : "ainda não aplicada"));
+  document.getElementById("status").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR");
+}
+async function concessoes() {
+  const meta = document.getElementById("conc-meta");
+  try {
+    const d = await api("/api/dhcp/concessoes/");
+    preencherTabela(document.getElementById("concessoes"), d.concessoes.map((c) => [
+      h("strong", {}, c.ip), h("code", {}, c.mac), c.hostname || "—", fmtData(c.inicio), fmtData(c.validade),
+      c.expirada ? "expirada" : c.estado, reservasMac.has(c.mac) ? "reserva" : "faixa dinâmica"]), 7,
+      "Nenhuma concessão no momento.");
+    meta.textContent = "Lidas do Kea (lease4-get-all) às " + new Date().toLocaleTimeString("pt-BR");
+  } catch (e) { meta.textContent = e.message; }
+}
+async function reservas() {
+  const d = await api("/api/dhcp/reservas/");
+  reservasMac = new Set(d.reservas.map((r) => r.mac));
+  preencherTabela(document.getElementById("reservas"), d.reservas.map((r) => [
+    h("strong", {}, r.ip), h("code", {}, r.mac), r.hostname, r.descricao || "—", r.criada_por || "—",
+    PODE ? h("span", {}, h("button", {class: "btn sec pequeno", onclick: () => editar(r)}, "Editar"), " ",
+      h("button", {class: "btn perigo pequeno", onclick: () => remover(r)}, "Remover…")) : "—"]), 6,
+    "Nenhuma reserva cadastrada.");
+}
+async function versoes() {
+  const d = await api("/api/dhcp/versoes/");
+  preencherTabela(document.getElementById("versoes"), d.versoes.map((v) => [
+    "v" + v.numero, h("small", {}, v.descricao), v.autor, fmtData(v.criada_em), v.aplicada ? "✔ sim" : "✖ não",
+    h("code", {}, v.sha256), h("span", {},
+      h("button", {class: "btn sec pequeno", onclick: () => ver(v)}, "Ver"), " ",
+      PODE && v.aplicada ? h("button", {class: "btn pequeno", onclick: () => restaurar(v)}, "Restaurar…") : "")]), 7,
+    "Nenhuma versão gerada ainda.");
+}
+async function ver(v) {
+  const d = await api("/api/dhcp/versoes/" + v.id + "/"), pre = document.getElementById("v-conteudo");
+  pre.hidden = false; pre.textContent = d.conteudo;
+}
+function editar(r) {
+  for (const k of ["id", "mac", "ip", "hostname", "descricao"]) document.getElementById("r-" + k).value = r[k] || "";
+}
+async function tarefa(url, campos) {
+  try { await executarTarefa(url, campos, document.getElementById("r-tarefa")); }
+  catch (e) { notificar("erro", e.message); mostrarErroCampo("r-erro", e.message); }
+  reservas(); versoes(); estado(); concessoes();
+}
+async function remover(r) {
+  if (!await confirmar("Remover reserva?", `Servidor {{ servidor.nome }} · reserva ${r.mac} → ${r.ip} (${r.hostname}). ` +
+    "A concessão ativa desse cliente NÃO é revogada agora; ele pode receber outro IP na próxima renovação.", "Remover")) return;
+  tarefa("/api/dhcp/remover/", {id: r.id});
+}
+async function restaurar(v) {
+  if (!await confirmar("Restaurar configuração?", `Reaplicar a v${v.numero} do kea-dhcp4.conf (validada com kea-dhcp4 -t).`, "Restaurar")) return;
+  tarefa("/api/dhcp/restaurar/", {versao_id: v.id});
+}
+const form = document.getElementById("form-res");
+if (form) {
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault(); mostrarErroCampo("r-erro", "");
+    const campos = Object.fromEntries(["id", "mac", "ip", "hostname", "descricao"].map((k) => [k, document.getElementById("r-" + k).value.trim()]));
+    if (!/^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$/.test(campos.mac)) { mostrarErroCampo("r-erro", "MAC inválido."); return; }
+    if (!await confirmar(campos.id ? "Alterar reserva?" : "Criar reserva?",
+      `Servidor {{ servidor.nome }} · ${campos.mac} → ${campos.ip} (${campos.hostname}). A configuração do Kea será gerada, ` +
+      "validada e recarregada. O cliente só recebe o IP reservado na próxima renovação.", "Aplicar")) return;
+    await tarefa("/api/dhcp/salvar/", campos);
+    form.reset(); document.getElementById("r-id").value = "";
+  });
+  document.getElementById("r-limpar").addEventListener("click", () => { form.reset(); document.getElementById("r-id").value = ""; });
+}
+document.getElementById("btn-conc").addEventListener("click", concessoes);
+sondar(estado, 10000); reservas().then(concessoes); versoes();
+</script>
+{% endblock %}

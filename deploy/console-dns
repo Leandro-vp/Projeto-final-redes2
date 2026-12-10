@@ -1,0 +1,33 @@
+#!/bin/bash
+# F2.2 - /usr/local/sbin/console-dns  (root, via sudo, SOMENTE pelo console-gateway)
+# uso: console-dns aplicar ZONA      (conteúdo completo do arquivo de zona no stdin, máx. 64 KiB)
+# Passos: valida (named-checkzone) -> backup -> instala -> rndc reload -> imprime o serial ativo.
+# Zona inválida: nada é substituído e o código de saída é 4.
+set -eu
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+[ "$#" -eq 2 ] && [ "$1" = aplicar ] || { echo "uso: console-dns aplicar ZONA" >&2; exit 2; }
+zona="$2"
+case "$zona" in
+  empresa.test)             arq=/etc/bind/zonas/db.empresa.test ;;
+  100.168.192.in-addr.arpa) arq=/etc/bind/zonas/db.192.168.100 ;;
+  *) echo "zona nao permitida" >&2; exit 3 ;;
+esac
+tmp=$(mktemp /tmp/console-dns.XXXXXX); trap 'rm -f "$tmp"' EXIT
+head -c 65536 > "$tmp"
+[ -s "$tmp" ] || { echo "conteudo vazio" >&2; exit 3; }
+if ! saida=$(named-checkzone "$zona" "$tmp" 2>&1); then
+  echo "$saida" | tail -5 >&2
+  exit 4
+fi
+echo "validacao=$(echo "$saida" | tail -1)"
+install -d -m 700 /var/lib/console-backups/dns
+cp -p "$arq" "/var/lib/console-backups/dns/$(basename "$arq").$(date +%Y%m%d%H%M%S)"
+install -m 644 -o root -g bind "$tmp" "$arq"
+if ! rndc reload "$zona" >/dev/null 2>&1; then
+  echo "rndc reload falhou; restaurando" >&2
+  ultimo=$(ls -1t /var/lib/console-backups/dns/"$(basename "$arq")".* | head -1)
+  install -m 644 -o root -g bind "$ultimo" "$arq"; rndc reload "$zona" >/dev/null 2>&1 || true
+  exit 5
+fi
+sleep 1
+echo "serial=$(dig +short @127.0.0.1 "$zona" SOA | awk '{print $3}')"

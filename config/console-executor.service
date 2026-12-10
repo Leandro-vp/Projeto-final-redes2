@@ -1,0 +1,23 @@
+# F1.3 - /etc/systemd/system/console-executor.service
+# Executor de tarefas do Console N2: processo separado do gunicorn, mesmo usuário sem privilégios.
+[Unit]
+Description=Console N2 - executor de tarefas (fila no banco)
+After=network-online.target console.service
+Wants=network-online.target
+
+[Service]
+User=console
+Group=console
+SupplementaryGroups=adm systemd-journal
+WorkingDirectory=/opt/console/app
+EnvironmentFile=/etc/console/console.env
+ExecStart=/opt/console/venv/bin/python /opt/console/app/manage.py executor
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

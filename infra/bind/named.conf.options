@@ -1,0 +1,19 @@
+// F2.1 - /etc/bind/named.conf.options  (SUBSTITUI o arquivo padrão; faça cópia antes)
+// DNS interno do laboratório: escuta só no loopback e na rede interna "lab".
+acl lab { 127.0.0.1; 192.168.100.0/24; };
+
+options {
+    directory "/var/cache/bind";
+
+    listen-on { 127.0.0.1; 192.168.100.10; };   // nunca a interface NAT
+    listen-on-v6 { none; };
+
+    allow-query { lab; };
+    recursion yes;
+    allow-recursion { lab; };                   // não é resolvedor aberto
+    allow-query-cache { lab; };
+    allow-transfer { none; };
+
+    dnssec-validation auto;
+    version "nao informado";
+};
