@@ -1,6 +1,6 @@
 # Console N2 — Console integrado de serviços (Redes II, projeto final)
 
-**Responsável:** João Victor De Sousa Pinho · **Versão entregue:** tag `entrega-final-n2` · **Disciplina:** Redes de Computadores II (IFCE)
+**Responsável:** Leandro Vital Pinho · **Versão entregue:** tag `entrega-final-n2` · **Disciplina:** Redes de Computadores II (IFCE)
 
 ## Problema
 Uma empresa pequena administra Apache, FTP, e-mail e SSH em um servidor Debian, e agora também DNS, DHCP,
