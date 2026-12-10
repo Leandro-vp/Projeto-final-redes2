@@ -16,10 +16,17 @@
 | Rede | Endereçamento | Uso |
 |---|---|---|
 | `lab` (rede interna) | 192.168.100.0/24, DHCP Kea .100–.150 | Serviços, clientes, desktops do laboratório |
-| host-only | 192.168.56.0/24, host .1, Debian .10, sem DHCP | Só backend ↔ agente (porta 8765) |
+| host-only | 192.168.56.0/24, host .1, Debian .10, sem DHCP | Backend ↔ agente (porta 8765) e acesso do navegador do Windows ao console (192.168.56.10:8000) |
 | NAT | do VirtualBox | Atualizações do Debian |
 
-Portas no Debian: 22 (SSH), 53 (DNS), 67/udp (DHCP), 80 (Apache), 21 (FTP), 25/143 (e-mail), 8000 (console, HTTP via gunicorn), 5672 (AMQP, só `lab`), 15672 (só 127.0.0.1).
+Portas no Debian: 22 (SSH), 53 (DNS), 67/udp (DHCP), 80 (Apache), 21 (FTP), 25/143 (e-mail), 8000 (console, HTTP via gunicorn, em 192.168.100.10 e 192.168.56.10), 5672 (AMQP, só `lab`), 15672 (só 127.0.0.1).
+
+### Acesso ao console pelo Windows (10/12/2026)
+O host Windows não alcança a rede interna `lab`. Para abrir o painel no navegador do Windows, o gunicorn escuta também no endereço host-only do Debian:
+- `/etc/systemd/system/console.service`: `--bind 192.168.100.10:8000 --bind 192.168.56.10:8000`
+- `/etc/console/console.env`: `192.168.56.10` acrescentado em `CONSOLE_ALLOWED_HOSTS`
+- URL no Windows: `http://192.168.56.10:8000`. A rede host-only só liga o host e o Debian; nenhuma outra rede passa a enxergar a porta 8000.
+- Conferência: `ss -ltn | grep 8000` no Debian e `Test-NetConnection 192.168.56.10 -Port 8000` no Windows.
 
 ## Diagrama de topologia
 ```
