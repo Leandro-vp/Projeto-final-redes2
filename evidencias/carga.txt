@@ -1,0 +1,184 @@
+# Experimento de carga (RabbitMQ) - Fase 5
+# gerado em 2026-12-10T15:36:01-03:00 em lab
+
+| A (classic, durável=não, persistente=não, confirms=não, prefetch=50) | 509.3 (envio 510.1) | 43.74 / 134.84 | 0 de 10000 | 0 (redelivered 0) | n/d |
+| B (classic, durável=sim, persistente=sim, confirms=sim, prefetch=50) | 54.8 (envio 54.8) | 6.57 / 32.15 | 0 de 10000 | 0 (redelivered 0) | n/d |
+| C (quorum, durável=sim, persistente=sim, confirms=sim, prefetch=50) | 17.4 (envio 17.4) | 45.58 / 126.96 | 0 de 10000 | 0 (redelivered 0) | n/d |
+| C1 (quorum, durável=sim, persistente=sim, confirms=sim, prefetch=1) | 12.2 (envio 12.2) | 123.99 / 402.8 | 0 de 10000 | 0 (redelivered 0) | n/d |
+
+# Registros completos (ExperimentoCarga)
+
+[
+ {
+  "id": 1,
+  "cenario": "A",
+  "parametros": {
+   "cenario": "A",
+   "n": 10000
+  },
+  "resultado": {
+   "cenario": "A",
+   "tipo": "classic",
+   "duravel": false,
+   "persistente": false,
+   "confirms": false,
+   "prefetch": 50,
+   "n": 10000,
+   "tamanho_bytes": 1024,
+   "fila": "carga.a.394155",
+   "enviadas": 10000,
+   "confirmadas": null,
+   "recebidas_total": 10000,
+   "recebidas_unicas": 10000,
+   "duplicadas": 0,
+   "redelivered": 0,
+   "perdidas": 0,
+   "reenvios_produtor": 0,
+   "reconexoes_produtor": 0,
+   "reconexoes_consumidor": 0,
+   "duracao_envio_s": 19.6,
+   "vazao_envio_msg_s": 510.1,
+   "vazao_fim_a_fim_msg_s": 509.3,
+   "latencia_ms": {
+    "p50": 43.74,
+    "p95": 134.84,
+    "p99": 171.31,
+    "max": 219.98
+   },
+   "instante": "2026-12-10T14:25:15-0300"
+  },
+  "origem": "console (Debian)",
+  "executado_por": "admin",
+  "executado_em": "2026-12-10 17:25:15.437230+00:00",
+  "versao_app": ""
+ },
+ {
+  "id": 2,
+  "cenario": "B",
+  "parametros": {
+   "cenario": "B",
+   "n": 10000
+  },
+  "resultado": {
+   "cenario": "B",
+   "tipo": "classic",
+   "duravel": true,
+   "persistente": true,
+   "confirms": true,
+   "prefetch": 50,
+   "n": 10000,
+   "tamanho_bytes": 1024,
+   "fila": "carga.b.fdf0d9",
+   "enviadas": 10000,
+   "confirmadas": 10000,
+   "recebidas_total": 10000,
+   "recebidas_unicas": 10000,
+   "duplicadas": 0,
+   "redelivered": 0,
+   "perdidas": 0,
+   "reenvios_produtor": 0,
+   "reconexoes_produtor": 0,
+   "reconexoes_consumidor": 0,
+   "duracao_envio_s": 182.44,
+   "vazao_envio_msg_s": 54.8,
+   "vazao_fim_a_fim_msg_s": 54.8,
+   "latencia_ms": {
+    "p50": 6.57,
+    "p95": 32.15,
+    "p99": 59.04,
+    "max": 429.41
+   },
+   "instante": "2026-12-10T14:31:40-0300"
+  },
+  "origem": "console (Debian)",
+  "executado_por": "admin",
+  "executado_em": "2026-12-10 17:31:40.643975+00:00",
+  "versao_app": ""
+ },
+ {
+  "id": 3,
+  "cenario": "C",
+  "parametros": {
+   "cenario": "C",
+   "n": 10000
+  },
+  "resultado": {
+   "cenario": "C",
+   "tipo": "quorum",
+   "duravel": true,
+   "persistente": true,
+   "confirms": true,
+   "prefetch": 50,
+   "n": 10000,
+   "tamanho_bytes": 1024,
+   "fila": "carga.c.0aebee",
+   "enviadas": 10000,
+   "confirmadas": 10000,
+   "recebidas_total": 10000,
+   "recebidas_unicas": 10000,
+   "duplicadas": 0,
+   "redelivered": 0,
+   "perdidas": 0,
+   "reenvios_produtor": 0,
+   "reconexoes_produtor": 0,
+   "reconexoes_consumidor": 0,
+   "duracao_envio_s": 575.51,
+   "vazao_envio_msg_s": 17.4,
+   "vazao_fim_a_fim_msg_s": 17.4,
+   "latencia_ms": {
+    "p50": 45.58,
+    "p95": 126.96,
+    "p99": 218.09,
+    "max": 996.53
+   },
+   "instante": "2026-12-10T14:41:43-0300"
+  },
+  "origem": "console (Debian)",
+  "executado_por": "admin",
+  "executado_em": "2026-12-10 17:41:44.681533+00:00",
+  "versao_app": ""
+ },
+ {
+  "id": 4,
+  "cenario": "C1",
+  "parametros": {
+   "cenario": "C1",
+   "n": 10000
+  },
+  "resultado": {
+   "cenario": "C1",
+   "tipo": "quorum",
+   "duravel": true,
+   "persistente": true,
+   "confirms": true,
+   "prefetch": 1,
+   "n": 10000,
+   "tamanho_bytes": 1024,
+   "fila": "carga.c1.8351f6",
+   "enviadas": 10000,
+   "confirmadas": 10000,
+   "recebidas_total": 10000,
+   "recebidas_unicas": 10000,
+   "duplicadas": 0,
+   "redelivered": 0,
+   "perdidas": 0,
+   "reenvios_produtor": 0,
+   "reconexoes_produtor": 0,
+   "reconexoes_consumidor": 0,
+   "duracao_envio_s": 818.89,
+   "vazao_envio_msg_s": 12.2,
+   "vazao_fim_a_fim_msg_s": 12.2,
+   "latencia_ms": {
+    "p50": 123.99,
+    "p95": 402.8,
+    "p99": 793.49,
+    "max": 2751.69
+   },
+   "instante": "2026-12-10T14:55:45-0300"
+  },
+  "origem": "console (Debian)",
+  "executado_por": "admin",
+  "executado_em": "2026-12-10 17:55:45.947527+00:00",
+  "versao_app": ""
+ }
+]

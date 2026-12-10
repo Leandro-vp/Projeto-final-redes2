@@ -1,0 +1,47 @@
+# T-EXT-01 - Publicar e consumir (painel -> consumidor no Ubuntu)
+versao: 6fa9f59 | data: 2026-12-10 14:50:56 -0300 | maquina: Debian lab (broker) + Ubuntu lab2 (clientes em ~/mq)
+acao: painel publicou 1 mensagem em pedidos.ex; produtor.py --quantidade 5; consumidor parado + produtor --quantidade 10; consumidor religado;
+      DLQ: consumidor --falhar-a-cada 3 + produtor --quantidade 6; repeticao: consumidor --demora 0.5, produtor 50, pkill -9, religar
+resultado observado no Ubuntu (capturas 01 a 06): 6/6 recebidas; 10 ficaram prontas em pedidos e chegaram ao religar;
+  2 de 6 com nack foram para pedidos.dlq; kill -9: 14 antes + 36 depois = 50, 4 em voo voltaram com redelivered=True, 0 perdidas
+
+--- auditoria do console (eventos mq.*, sem corpo das mensagens):
+
+2026-12-10 14:59:05 admin administrador mq.topologia mq-topologia solicitada 736836a3c3f0478b8cfd7b3392d806df
+2026-12-10 14:59:14 admin administrador mq.topologia mq-topologia sucesso 736836a3c3f0478b8cfd7b3392d806df
+2026-12-10 15:00:21 admin administrador mq.usuario.criar mq-usuario:produto sucesso 
+2026-12-10 15:00:56 admin administrador mq.usuario.criar mq-usuario:consumidor sucesso 
+2026-12-10 15:05:22 admin administrador mq.usuario.revogar mq-usuario:produto sucesso 
+2026-12-10 15:05:41 admin administrador mq.usuario.criar mq-usuario:produtor sucesso 
+2026-12-10 16:53:47 admin administrador mq.usuario.revogar mq-usuario:produtor sucesso 
+2026-12-10 16:53:55 admin administrador mq.usuario.criar mq-usuario:produtor sucesso 
+2026-12-10 16:54:03 admin administrador mq.usuario.revogar mq-usuario:consumidor sucesso 
+2026-12-10 16:54:13 admin administrador mq.usuario.criar mq-usuario:consumidor sucesso 
+2026-12-10 16:58:17 admin administrador mq.publicar pedidos.ex sucesso cff6774b653e0625cb6d951058f7a105
+2026-12-10 17:07:54 admin administrador mq.usuario.revogar mq-usuario:consumidor sucesso 
+2026-12-10 17:09:45 admin administrador mq.usuario.criar mq-usuario:consumidor sucesso 
+2026-12-10 17:24:50 admin administrador mq.carga mq-carga-A solicitada aeea82b6e64c4fa08130ab45e48f125e
+2026-12-10 17:25:15 admin administrador mq.carga mq-carga-A sucesso aeea82b6e64c4fa08130ab45e48f125e
+2026-12-10 17:28:36 admin administrador mq.carga mq-carga-B solicitada e356c280a8674a109953cb7930865425
+2026-12-10 17:31:40 admin administrador mq.carga mq-carga-B sucesso e356c280a8674a109953cb7930865425
+2026-12-10 17:32:04 admin administrador mq.carga mq-carga-C solicitada c08998f33fee47c78188b1d30e7a463f
+2026-12-10 17:41:45 admin administrador mq.carga mq-carga-C sucesso c08998f33fee47c78188b1d30e7a463f
+2026-12-10 17:42:04 admin administrador mq.carga mq-carga-C1 solicitada 1e7b5fbf7084463aa902fee897678afa
+
+--- log do broker: conexoes dos clientes do Ubuntu (192.168.100.20):
+2026-12-10 14:02:46.702827-03:00 [info] <0.5693.0> connection 192.168.100.20:38946 -> 192.168.100.10:5672: user 'consumidor' authenticated and granted access to vhost 'empresa'
+2026-12-10 14:02:48.740893-03:00 [info] <0.5707.0> connection 192.168.100.20:43346 -> 192.168.100.10:5672: user 'produtor' authenticated and granted access to vhost 'empresa'
+2026-12-10 14:06:22.739487-03:00 [info] <0.5827.0> connection 192.168.100.20:45486 -> 192.168.100.10:5672: user 'consumidor' authenticated and granted access to vhost 'empresa'
+2026-12-10 14:07:44.040474-03:00 [info] <0.5888.0> connection 192.168.100.20:45900 -> 192.168.100.10:5672: user 'consumidor' authenticated and granted access to vhost 'empresa'
+2026-12-10 14:09:46.671883-03:00 [info] <0.6210.0> connection 192.168.100.20:60600 -> 192.168.100.10:5672: user 'consumidor' authenticated and granted access to vhost 'empresa'
+2026-12-10 14:09:50.941679-03:00 [info] <0.6227.0> connection 192.168.100.20:37170 -> 192.168.100.10:5672: user 'produtor' authenticated and granted access to vhost 'empresa'
+2026-12-10 14:15:16.814940-03:00 [info] <0.651.0> connection 192.168.100.20:53794 -> 192.168.100.10:5672: user 'consumidor' authenticated and granted access to vhost 'empresa'
+2026-12-10 14:17:25.796610-03:00 [info] <0.736.0> connection 192.168.100.20:49860 -> 192.168.100.10:5672: user 'produtor' authenticated and granted access to vhost 'empresa'
+
+--- filas agora:
+Timeout: 60.0 seconds ...
+Listing queues for vhost empresa ...
+name	messages_ready	messages_unacknowledged	consumers
+carga.c1.8351f6	1	1	1
+pedidos.dlq	2	0	0
+pedidos	0	0	1

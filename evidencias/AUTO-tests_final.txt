@@ -1,0 +1,156 @@
+Found 17 test(s).
+Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: admin, auth, contenttypes, painel, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying painel.0001_initial... OK
+  Applying painel.0002_eventoauditoria_permissoesfinais_tarefa_versaoconfig... OK
+  Applying painel.0003_registrodns... OK
+  Applying painel.0004_reservadhcp... OK
+  Applying painel.0005_imagemlab_perfillab_instancialab... OK
+  Applying painel.0006_experimentocarga_filamq_usuariomq... OK
+  Applying sessions.0001_initial... OK
+System check identified no issues (0 silenced).
+criado: administrador -> enviar_arquivo, enviar_email, alterar_hostname, operar_servicos, alterar_config, ver_auditoria_global, alterar_dns, alterar_dhcp, usar_laboratorio, administrar_laboratorio, operar_mq, administrar_mq
+criado: operador -> enviar_arquivo, enviar_email, operar_servicos, usar_laboratorio, operar_mq
+criado: leitor -> somente consulta
+criado  @.empresa.test MX mail
+criado  ns.empresa.test A 192.168.100.10
+criado  debian.empresa.test A 192.168.100.10
+criado  site.empresa.test A 192.168.100.10
+criado  mail.empresa.test A 192.168.100.10
+criado  console.empresa.test A 192.168.100.10
+criado  ubuntu.empresa.test A 192.168.100.20
+criado  10.100.168.192.in-addr.arpa PTR debian.empresa.test.
+criado  20.100.168.192.in-addr.arpa PTR ubuntu.empresa.test.
+criada: Debian 13 XFCE (v1)
+criado: pequeno (1 vCPU / 768 MiB)
+criado: medio (2 vCPU / 1536 MiB)
+test_auditoria_imutavel (painel.tests_final.AutorizacaoEAuditoria.test_auditoria_imutavel) ... ok
+test_bloqueio_de_login (painel.tests_final.AutorizacaoEAuditoria.test_bloqueio_de_login) ... ok
+test_leitor_nao_escreve_e_recusa_e_auditada (painel.tests_final.AutorizacaoEAuditoria.test_leitor_nao_escreve_e_recusa_e_auditada) ... 2026-12-10 15:22:29,875 WARNING django.request: Forbidden: /api/operar/acao/
+2026-12-10 15:22:29,904 WARNING django.request: Forbidden: /api/auditoria/
+ok
+test_operador_nao_altera_configuracao (painel.tests_final.AutorizacaoEAuditoria.test_operador_nao_altera_configuracao) ... 2026-12-10 15:22:34,785 WARNING django.request: Forbidden: /api/config/vsftpd/definir/
+2026-12-10 15:22:34,939 WARNING django.request: Forbidden: /api/dns/salvar/
+ok
+test_operador_ve_so_a_propria_auditoria (painel.tests_final.AutorizacaoEAuditoria.test_operador_ve_so_a_propria_auditoria) ... ok
+criado: administrador -> enviar_arquivo, enviar_email, alterar_hostname, operar_servicos, alterar_config, ver_auditoria_global, alterar_dns, alterar_dhcp, usar_laboratorio, administrar_laboratorio, operar_mq, administrar_mq
+criado: operador -> enviar_arquivo, enviar_email, operar_servicos, usar_laboratorio, operar_mq
+criado: leitor -> somente consulta
+criado  @.empresa.test MX mail
+criado  ns.empresa.test A 192.168.100.10
+criado  debian.empresa.test A 192.168.100.10
+criado  site.empresa.test A 192.168.100.10
+criado  mail.empresa.test A 192.168.100.10
+criado  console.empresa.test A 192.168.100.10
+criado  ubuntu.empresa.test A 192.168.100.20
+criado  10.100.168.192.in-addr.arpa PTR debian.empresa.test.
+criado  20.100.168.192.in-addr.arpa PTR ubuntu.empresa.test.
+criada: Debian 13 XFCE (v1)
+criado: pequeno (1 vCPU / 768 MiB)
+criado: medio (2 vCPU / 1536 MiB)
+test_config_fora_da_faixa (painel.tests_final.CicloDeVida.test_config_fora_da_faixa) ... 2026-12-10 15:23:02,043 WARNING django.request: Bad Request: /api/config/ssh/definir/
+ok
+test_reiniciar_cria_tarefa_idempotente_e_conclui (painel.tests_final.CicloDeVida.test_reiniciar_cria_tarefa_idempotente_e_conclui) ... 2026-12-10 15:23:06,320 WARNING django.request: Conflict: /api/operar/acao/
+ok
+test_timeout_vira_resultado_desconhecido (painel.tests_final.CicloDeVida.test_timeout_vira_resultado_desconhecido) ... ok
+criado: administrador -> enviar_arquivo, enviar_email, alterar_hostname, operar_servicos, alterar_config, ver_auditoria_global, alterar_dns, alterar_dhcp, usar_laboratorio, administrar_laboratorio, operar_mq, administrar_mq
+criado: operador -> enviar_arquivo, enviar_email, operar_servicos, usar_laboratorio, operar_mq
+criado: leitor -> somente consulta
+criado  @.empresa.test MX mail
+criado  ns.empresa.test A 192.168.100.10
+criado  debian.empresa.test A 192.168.100.10
+criado  site.empresa.test A 192.168.100.10
+criado  mail.empresa.test A 192.168.100.10
+criado  console.empresa.test A 192.168.100.10
+criado  ubuntu.empresa.test A 192.168.100.20
+criado  10.100.168.192.in-addr.arpa PTR debian.empresa.test.
+criado  20.100.168.192.in-addr.arpa PTR ubuntu.empresa.test.
+criada: Debian 13 XFCE (v1)
+criado: pequeno (1 vCPU / 768 MiB)
+criado: medio (2 vCPU / 1536 MiB)
+test_reserva_gera_config_kea (painel.tests_final.DHCP.test_reserva_gera_config_kea) ... ok
+test_validacoes (painel.tests_final.DHCP.test_validacoes) ... ok
+criado: administrador -> enviar_arquivo, enviar_email, alterar_hostname, operar_servicos, alterar_config, ver_auditoria_global, alterar_dns, alterar_dhcp, usar_laboratorio, administrar_laboratorio, operar_mq, administrar_mq
+criado: operador -> enviar_arquivo, enviar_email, operar_servicos, usar_laboratorio, operar_mq
+criado: leitor -> somente consulta
+criado  @.empresa.test MX mail
+criado  ns.empresa.test A 192.168.100.10
+criado  debian.empresa.test A 192.168.100.10
+criado  site.empresa.test A 192.168.100.10
+criado  mail.empresa.test A 192.168.100.10
+criado  console.empresa.test A 192.168.100.10
+criado  ubuntu.empresa.test A 192.168.100.20
+criado  10.100.168.192.in-addr.arpa PTR debian.empresa.test.
+criado  20.100.168.192.in-addr.arpa PTR ubuntu.empresa.test.
+criada: Debian 13 XFCE (v1)
+criado: pequeno (1 vCPU / 768 MiB)
+criado: medio (2 vCPU / 1536 MiB)
+test_criar_registro_gera_zona_e_confere_serial (painel.tests_final.DNS.test_criar_registro_gera_zona_e_confere_serial) ... ok
+test_validacoes (painel.tests_final.DNS.test_validacoes) ... ok
+test_zona_recusada_ressincroniza_banco (painel.tests_final.DNS.test_zona_recusada_ressincroniza_banco) ... ok
+criado: administrador -> enviar_arquivo, enviar_email, alterar_hostname, operar_servicos, alterar_config, ver_auditoria_global, alterar_dns, alterar_dhcp, usar_laboratorio, administrar_laboratorio, operar_mq, administrar_mq
+criado: operador -> enviar_arquivo, enviar_email, operar_servicos, usar_laboratorio, operar_mq
+criado: leitor -> somente consulta
+criado  @.empresa.test MX mail
+criado  ns.empresa.test A 192.168.100.10
+criado  debian.empresa.test A 192.168.100.10
+criado  site.empresa.test A 192.168.100.10
+criado  mail.empresa.test A 192.168.100.10
+criado  console.empresa.test A 192.168.100.10
+criado  ubuntu.empresa.test A 192.168.100.20
+criado  10.100.168.192.in-addr.arpa PTR debian.empresa.test.
+criado  20.100.168.192.in-addr.arpa PTR ubuntu.empresa.test.
+criada: Debian 13 XFCE (v1)
+criado: pequeno (1 vCPU / 768 MiB)
+criado: medio (2 vCPU / 1536 MiB)
+test_capacidade (painel.tests_final.Laboratorio.test_capacidade) ... 2026-12-10 15:24:09,019 WARNING django.request: Conflict: /api/lab/solicitar/
+ok
+test_cota_e_idempotencia (painel.tests_final.Laboratorio.test_cota_e_idempotencia) ... 2026-12-10 15:24:13,582 WARNING django.request: Conflict: /api/lab/solicitar/
+ok
+test_provisionar_ate_disponivel_e_outro_usuario_nao_ve (painel.tests_final.Laboratorio.test_provisionar_ate_disponivel_e_outro_usuario_nao_ve) ... 2026-12-10 15:24:22,459 WARNING django.request: Forbidden: /api/lab/excluir/
+ok
+criado: administrador -> enviar_arquivo, enviar_email, alterar_hostname, operar_servicos, alterar_config, ver_auditoria_global, alterar_dns, alterar_dhcp, usar_laboratorio, administrar_laboratorio, operar_mq, administrar_mq
+criado: operador -> enviar_arquivo, enviar_email, operar_servicos, usar_laboratorio, operar_mq
+criado: leitor -> somente consulta
+criado  @.empresa.test MX mail
+criado  ns.empresa.test A 192.168.100.10
+criado  debian.empresa.test A 192.168.100.10
+criado  site.empresa.test A 192.168.100.10
+criado  mail.empresa.test A 192.168.100.10
+criado  console.empresa.test A 192.168.100.10
+criado  ubuntu.empresa.test A 192.168.100.20
+criado  10.100.168.192.in-addr.arpa PTR debian.empresa.test.
+criado  20.100.168.192.in-addr.arpa PTR ubuntu.empresa.test.
+criada: Debian 13 XFCE (v1)
+criado: pequeno (1 vCPU / 768 MiB)
+criado: medio (2 vCPU / 1536 MiB)
+test_paginas_renderizam (painel.tests_final.Paginas.test_paginas_renderizam) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 157.331s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...

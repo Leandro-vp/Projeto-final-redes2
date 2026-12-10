@@ -12,3 +12,8 @@ contas_email.json
 *.key
 id_ed25519*
 console_ed25519*
+# F6.1 - ACRESCENTAR ao .gitignore da raiz do repositório
+*.vdi
+*.vmdk
+agente/agente.env
+config/console.env
