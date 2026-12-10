@@ -1,8 +1,8 @@
-Assunto: Registro do serviço exclusivo — Opção 20 (Mensageria) — João Victor De Sousa Pinho
+Assunto: Registro do serviço exclusivo — Opção 20 (Mensageria) — Leandro Vital Pinho
 
 Professor, solicito o registro da Opção 20 para o Incremento 4 do projeto final.
 
-- Responsável: João Victor De Sousa Pinho
+- Responsável: Leandro Vital Pinho
 - Categoria: 20 — Mensageria em rede
 - Software: RabbitMQ 4.0.5 (pacote do Debian 13), plugin de gerenciamento, cliente Python pika
 - Problema: sistemas da empresa trocam pedidos por chamadas diretas; se o destino cai, o pedido se perde. Uma fila durável desacopla produtor e consumidor e garante a entrega quando o consumidor volta.
@@ -12,4 +12,4 @@ Professor, solicito o registro da Opção 20 para o Incremento 4 do projeto fina
 - Reserva caso seja recusada: Opção 22 (streaming com MediaMTX).
 
 Atenciosamente,
-João Victor De Sousa Pinho
+Leandro Vital Pinho
