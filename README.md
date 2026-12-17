@@ -52,3 +52,7 @@ Acesse `http://192.168.100.10:8000/` a partir da rede `lab` (o HTTPS na 8443 fic
 - Console servido por gunicorn em HTTP na porta 8000 (só rede `lab`), sem TLS.
 - Debian com 1 vCPU e 2 GiB: o cenário C1 (quorum, prefetch 1) do experimento de carga é lento e o `rabbitmqctl` demora sob carga.
 - T-VDI-03 (falha do agente) parcial e sessão RDP gráfica sem captura; T-DEP-01 feito em cópia isolada (ver docs/testes.md).
+
+## Autoria
+
+Projeto desenvolvido por Leandro Vital Pinho.
